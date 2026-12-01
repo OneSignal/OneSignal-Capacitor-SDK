@@ -71,7 +71,7 @@
   "overrides": {
     "vite": "npm:@voidzero-dev/vite-plus-core@1.5.1"
   },
-  "packageManager": "bun@1.3.14",
+  "packageManager": "bun@1.4.5",
   "capacitor": {
     "ios": {
       "src": "ios"
