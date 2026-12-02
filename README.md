@@ -37,7 +37,7 @@ On iOS the plugin is distributed only through Swift Package Manager. CocoaPods i
 New Capacitor 8 apps use SPM by default. To migrate an existing CocoaPods app:
 
 1. Run `npx cap spm-migration-assistant` from your app root, then follow the [Capacitor SPM guide](https://capacitorjs.com/docs/ios/spm).
-2. If you added a Notification Service Extension or Live Activity widget, remove its `OneSignalXCFramework` pod from the `Podfile`. In Xcode, add the `https://github.com/OneSignal/OneSignal-XCFramework` package to that target instead: `OneSignalExtension` for the extension and `OneSignalFramework` for the widget.
+2. The assistant removes the `Podfile`. If you added a Notification Service Extension or Live Activity widget, add the `https://github.com/OneSignal/OneSignal-XCFramework` package to that target in Xcode: `OneSignalExtension` for the extension and `OneSignalFramework` for the widget.
 3. Run `npx cap sync ios`.
 
 ## Disabling OneSignal Location
@@ -439,6 +439,6 @@ Construct a type with a set of properties K of type T
 
 The setup options for `OneSignal.LiveActivities.setupDefault`.
 
-<code>{ /** _ When true, OneSignal will listen for pushToStart tokens for the `OneSignalLiveActivityAttributes` structure. _/ enablePushToStart: boolean; /** _ When true, OneSignal will listen for pushToUpdate tokens for each start live activity that uses the _ `OneSignalLiveActivityAttributes` structure. \*/ enablePushToUpdate: boolean; }</code>
+<code>{ /** * When true, OneSignal will listen for pushToStart tokens for the `OneSignalLiveActivityAttributes` structure. */ enablePushToStart: boolean; /** * When true, OneSignal will listen for pushToUpdate tokens for each start live activity that uses the * `OneSignalLiveActivityAttributes` structure. */ enablePushToUpdate: boolean; }</code>
 
 </docgen-api>
