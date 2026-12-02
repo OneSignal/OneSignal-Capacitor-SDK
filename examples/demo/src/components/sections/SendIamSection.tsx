@@ -9,26 +9,27 @@ interface SendIamSectionProps {
   onSendIam: (iamType: string) => void;
 }
 
-const iamButtons: { label: string; type: string }[] = [
-  { label: 'TOP', type: 'top_banner' },
-  { label: 'BOTTOM', type: 'bottom_banner' },
-  { label: 'CENTER', type: 'center_modal' },
-  { label: 'HTML', type: 'html' },
-  { label: 'FULL', type: 'full_screen' },
-  { label: 'FULL BLEED', type: 'full_bleed' },
-  { label: 'CAROUSEL', type: 'carousel' },
-  { label: 'CAROUSEL BLEED', type: 'carousel_bleed' },
+const iamButtons: { label: string; iamType: string; primary?: boolean }[] = [
+  { label: 'Top', iamType: 'top_banner', primary: true },
+  { label: 'Center', iamType: 'center_modal', primary: true },
+  { label: 'Bottom', iamType: 'bottom_banner', primary: true },
+  { label: 'Full', iamType: 'full_screen', primary: true },
+  { label: 'Carousel', iamType: 'carousel' },
+  { label: 'HTML', iamType: 'html' },
+  { label: 'Full Bleed', iamType: 'full_bleed' },
+  { label: 'Carousel Bleed', iamType: 'carousel_bleed' },
 ];
 
-const SendIamSection: FC<SendIamSectionProps> = ({ onInfoTap, onSendIam }) => (
-  <SectionCard title="SEND IN-APP MESSAGE" sectionKey="send_iam" onInfoTap={onInfoTap}>
+const SendIamSection: FC<SendIamSectionProps> = ({ onSendIam, onInfoTap }) => (
+  <SectionCard title="Send In-App Message" onInfoTap={onInfoTap} sectionKey="send_iam">
     <ButtonGrid>
       {iamButtons.map((btn) => (
         <ActionButton
-          key={btn.type}
+          key={btn.iamType}
+          variant={btn.primary ? 'primary' : 'secondary'}
           type="button"
-          onClick={() => onSendIam(btn.type)}
-          data-testid={`send_iam_${btn.type}_button`}
+          onClick={() => onSendIam(btn.iamType)}
+          data-testid={`send_iam_${btn.iamType}_button`}
         >
           {btn.label}
         </ActionButton>

@@ -150,11 +150,12 @@ if (storedExternalUserId) void OneSignal.login(storedExternalUserId);
 
 ### Environment variables
 
-The demo reads three Vite env vars at build time:
+The demo reads these Vite env vars at build time:
 
-- `VITE_ONESIGNAL_APP_ID` -- required. A Vite plugin in `vite.config.ts` fails `vp build` and `vp dev` when it's unset.
+- `VITE_ONESIGNAL_APP_ID` -- optional. Falls back to `DEFAULT_APP_ID` (`src/config.ts`), the shared demo app.
 - `VITE_ONESIGNAL_API_KEY` -- REST auth for Live Activity update/end via `Authorization: Key ...`. `LiveActivitySection` is gated UI-wise when missing.
-- `VITE_ONESIGNAL_ANDROID_CHANNEL_ID` -- channel id used by the WITH SOUND push payload on Android.
+- `VITE_ONESIGNAL_ANDROID_CHANNEL_ID` -- channel id used by the With Sound push payload on Android.
+- `VITE_SHOW_JWT` -- reserved for the JWT UI (`SHOW_JWT` in `src/config.ts`). Has no effect until the Capacitor SDK exposes the JWT APIs.
 
 ---
 
@@ -167,13 +168,13 @@ The demo reads three Vite env vars at build time:
 
 ### User Section
 
-- Rows: Status (Logged In / Anonymous), External ID, Language.
+- Rows: External ID (copyable), Language.
 - Language is an `IonSelect` (`interface="popover"`, test id `user_language_dropdown`) with "Device Default" (code `''`) first, then the same language list as the Android/iOS demos. Selecting calls `OneSignal.User.setLanguage(code)`; the empty code resets the SDK to the device locale language. The selected value is right-aligned next to the arrow and the popover is capped at 320px (`.language-popover`).
 - Login and logout reset the picker to Device Default by clearing the cached value only. They don't call `setLanguage`, since `''` sends the device language and would overwrite the user's backend value.
 
 ### Push Section
 
-- Rows: Push ID, Status, Opted In toggle.
+- Rows: Push ID (copyable), Status, Opted In toggle.
 - Status (test id `push_subscription_status`) is read-only: "Subscribed" when opted in AND notification permission is granted AND a push token is present, otherwise "Unsubscribed". It is derived from hook state seeded in `load()` (`getTokenAsync`) and updated by the push subscription `change` and `permissionChange` listeners.
 - Opted In toggle keeps test id `push_enabled_toggle` and is disabled until permission is granted.
 
@@ -202,6 +203,14 @@ The demo reads three Vite env vars at build time:
 ### Secondary route
 
 The `/secondary` page (`src/pages/Secondary.tsx`) uses a standard `IonToolbar` header, in contrast to the custom header on `HomeScreen` (OneSignal logo + "Capacitor" subtitle, no `IonToolbar`).
+
+### Theme
+
+Define shared design tokens as CSS custom properties on `:root` in `theme/variables.css`, and component styles in `pages/HomeScreen.css`. Avoid inline `style` attributes in TSX, use CSS classes instead.
+
+The font is Google Sans Flex: static Regular, Medium, SemiBold and Bold files in `src/assets/fonts` (license in `src/assets/licenses`), declared with `@font-face` in `theme/variables.css` and set as `--ion-font-family`. Bundling keeps the demo working offline.
+
+Copy buttons (`CardKvRow`) use `src/services/Clipboard.ts`, which shows a "Copied {label}" snackbar except on Android 13+, where the OS confirms the copy itself.
 
 ### Accessibility (Appium)
 
@@ -307,9 +316,12 @@ examples/
     │   └── splash-dark.png       # Splash screen (dark)
     ├── src/
     │   ├── main.tsx
+    │   ├── config.ts           # DEFAULT_APP_ID, SHOW_JWT
     │   ├── App.tsx             # IonApp + ToastProvider + IonReactRouter, StatusBar config
     │   ├── vite-env.d.ts
     │   ├── assets/
+    │   │   ├── fonts/          # Google Sans Flex
+    │   │   ├── licenses/
     │   │   └── onesignal_logo.svg
     │   ├── hooks/
     │   │   └── useOneSignal.ts
@@ -318,6 +330,7 @@ examples/
     │   │   └── UserData.ts
     │   ├── services/
     │   │   ├── OneSignalApiService.ts
+    │   │   ├── Clipboard.ts
     │   │   ├── PreferencesService.ts
     │   │   └── TooltipHelper.ts
     │   ├── pages/
@@ -327,6 +340,7 @@ examples/
     │   │   └── Secondary.css
     │   ├── components/
     │   │   ├── ActionButton.tsx
+    │   │   ├── CardKvRow.tsx
     │   │   ├── ListWidgets.tsx
     │   │   ├── SectionCard.tsx
     │   │   ├── ToastProvider.tsx
