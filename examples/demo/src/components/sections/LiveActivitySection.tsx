@@ -11,6 +11,13 @@ const ORDER_STATUSES = [
   { status: 'delivered', message: 'Order delivered!', estimatedTime: '' },
 ];
 
+function titleCase(status: string): string {
+  return status
+    .split('_')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+}
+
 interface LiveActivitySectionProps {
   onStart: (
     activityId: string,
@@ -70,10 +77,12 @@ const LiveActivitySection: FC<LiveActivitySectionProps> = ({
   const nextStatus = ORDER_STATUSES[(statusIndex + 1) % ORDER_STATUSES.length];
 
   return (
-    <SectionCard title="LIVE ACTIVITIES" sectionKey="live_activities" onInfoTap={onInfoTap}>
-      <div className="card kv-card">
-        <div className="kv-row">
-          <span>Activity ID</span>
+    <SectionCard title="Live Activities" onInfoTap={onInfoTap} sectionKey="live_activities">
+      <div className="card">
+        <div className="inline-input-row">
+          <label className="inline-input-label" htmlFor="la-activity-id">
+            Activity ID
+          </label>
           <input
             value={activityId}
             onChange={(e) => setActivityId(e.target.value)}
@@ -82,13 +91,15 @@ const LiveActivitySection: FC<LiveActivitySectionProps> = ({
             autoCorrect="off"
             autoComplete="off"
             spellCheck={false}
-            className="la-inline-input"
+            id="la-activity-id"
+            className="inline-input-field"
             data-testid="live_activity_id_input"
           />
         </div>
-        <div className="divider" />
-        <div className="kv-row">
-          <span>Order #</span>
+        <div className="inline-input-row">
+          <label className="inline-input-label" htmlFor="la-order-number">
+            Order #
+          </label>
           <input
             value={orderNumber}
             onChange={(e) => setOrderNumber(e.target.value)}
@@ -97,7 +108,8 @@ const LiveActivitySection: FC<LiveActivitySectionProps> = ({
             autoCorrect="off"
             autoComplete="off"
             spellCheck={false}
-            className="la-inline-input"
+            id="la-order-number"
+            className="inline-input-field"
             data-testid="live_activity_order_number"
           />
         </div>
@@ -109,7 +121,7 @@ const LiveActivitySection: FC<LiveActivitySectionProps> = ({
           onClick={handleStart}
           data-testid="start_live_activity_button"
         >
-          START ACTIVITY
+          Start Activity
         </ActionButton>
         <ActionButton
           type="button"
@@ -117,16 +129,16 @@ const LiveActivitySection: FC<LiveActivitySectionProps> = ({
           onClick={handleUpdate}
           data-testid="update_live_activity_button"
         >
-          {`UPDATE → ${nextStatus.status.replaceAll('_', ' ').toUpperCase()}`}
+          {`Update → ${titleCase(nextStatus.status)}`}
         </ActionButton>
         <ActionButton
-          variant="outline"
+          variant="secondary"
           type="button"
           disabled={!activityId.trim() || !hasApiKey}
           onClick={() => onEnd(activityId)}
           data-testid="end_live_activity_button"
         >
-          END ACTIVITY
+          End Activity
         </ActionButton>
       </ButtonGrid>
       {!hasApiKey && (

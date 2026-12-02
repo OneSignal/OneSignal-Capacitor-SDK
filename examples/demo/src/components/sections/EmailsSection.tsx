@@ -24,7 +24,7 @@ const EmailsSection: FC<EmailsSectionProps> = ({
   const [addOpen, setAddOpen] = useState(false);
 
   return (
-    <SectionCard title="EMAILS" sectionKey="emails" onInfoTap={onInfoTap}>
+    <SectionCard title="Emails" onInfoTap={onInfoTap} sectionKey="emails">
       <SingleList
         items={emails}
         emptyText="No emails added"
@@ -33,7 +33,7 @@ const EmailsSection: FC<EmailsSectionProps> = ({
         sectionKey="emails"
       />
       <ActionButton type="button" onClick={() => setAddOpen(true)} data-testid="add_email_button">
-        ADD EMAIL
+        Add Email
       </ActionButton>
       <SingleInputModal
         open={addOpen}

@@ -56,9 +56,9 @@ const MultiPairInputModal: FC<MultiPairInputModalProps> = ({
         }}
       >
         <h3>{title}</h3>
-        {rows.map((row, index) => (
-          <div key={row.id}>
-            <div className="inline-fields row-with-remove">
+        <div className="modal-scroll">
+          {rows.map((row, index) => (
+            <div key={row.id} className="inline-fields">
               <input
                 value={row.key}
                 onChange={(event) =>
@@ -87,25 +87,25 @@ const MultiPairInputModal: FC<MultiPairInputModalProps> = ({
                 <button
                   type="button"
                   className="delete-btn"
+                  aria-label="Remove row"
                   onClick={() => setRows((prev) => prev.filter((entry) => entry.id !== row.id))}
                 >
                   <MdClose />
                 </button>
               ) : null}
             </div>
-            {index < rows.length - 1 ? <div className="multi-row-divider" /> : null}
-          </div>
-        ))}
+          ))}
+        </div>
         <button
           type="button"
-          className="text-btn text-btn-center"
+          className="text-btn"
           onClick={() => setRows((prev) => [...prev, createRow()])}
           data-testid="multipair_add_row_button"
         >
-          + Add Row
+          Add Row
         </button>
         <div className="modal-actions">
-          <button type="button" onClick={onClose}>
+          <button type="button" className="modal-cancel" onClick={onClose}>
             Cancel
           </button>
           <button type="submit" disabled={!isValid} data-testid="multipair_confirm_button">
