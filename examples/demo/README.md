@@ -37,9 +37,10 @@ cp .env.example .env
 VITE_ONESIGNAL_APP_ID=<your_app_id>
 VITE_ONESIGNAL_API_KEY=<your_rest_api_key>
 VITE_ONESIGNAL_ANDROID_CHANNEL_ID=
+VITE_SHOW_JWT=false
 ```
 
-The `VITE_*` values are built into the web bundle, so rerun setup after changing `.env`. An empty `VITE_ONESIGNAL_APP_ID` falls back to the default app. An empty `VITE_ONESIGNAL_ANDROID_CHANNEL_ID` falls back to a built-in default. Sending notifications from the demo doesn't need the API key.
+The `VITE_*` values are built into the web bundle, so rerun setup after changing `.env`. An empty `VITE_ONESIGNAL_APP_ID` falls back to the default app. An empty `VITE_ONESIGNAL_ANDROID_CHANNEL_ID` falls back to a built-in default. Sending notifications from the demo doesn't need the API key. `VITE_SHOW_JWT` is reserved for the identity verification (JWT) UI and has no effect until the Capacitor SDK exposes the JWT APIs.
 
 The OneSignal app needs FCM credentials for the `com.onesignal.example` Android package and APNs credentials for the `com.onesignal.example` bundle ID on iOS. On Android, build with `-PDEMO_BUNDLE_ID=<package>` to use a different package.
 

@@ -17,6 +17,11 @@ const config: CapacitorConfig = {
     webContentsDebuggingEnabled: true,
   },
   plugins: {
+    // MainActivity draws the page behind the system bars and sets the safe-area
+    // variables itself; SystemBars would otherwise pad the window on WebView < 140.
+    SystemBars: {
+      insetsHandling: 'disable',
+    },
     SplashScreen: {
       launchShowDuration: 2000,
       // Hide the splash manually so we can ensure native permission dialogs

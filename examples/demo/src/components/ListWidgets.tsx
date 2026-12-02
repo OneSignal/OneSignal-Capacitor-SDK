@@ -35,13 +35,13 @@ interface SingleListProps {
 }
 
 export const EmptyState: FC<EmptyStateProps> = ({ text, testId }) => (
-  <p className="empty" data-testid={testId}>
+  <p className="list-slot" data-testid={testId}>
     {text}
   </p>
 );
 
 export const LoadingState: FC<LoadingStateProps> = ({ testId }) => (
-  <div className="list-loading" data-testid={testId}>
+  <div className="list-slot" data-testid={testId}>
     <IonSpinner name="crescent" />
   </div>
 );
@@ -52,23 +52,15 @@ export const PairList: FC<PairListProps> = ({
   emptyText = 'No items',
   loading = false,
   sectionKey,
-}) => {
-  if (items.length === 0) {
-    return (
-      <div className="card list-card">
-        {loading ? (
-          <LoadingState testId={sectionKey ? `${sectionKey}_loading` : undefined} />
-        ) : (
-          <EmptyState text={emptyText} testId={sectionKey ? `${sectionKey}_empty` : undefined} />
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div className="card list-card">
-      {items.map((item) => (
-        <div key={item.key} className="list-item two-line">
+}) => (
+  <div className="card">
+    {items.length ? (
+      items.map((item) => (
+        <div
+          key={item.key}
+          className="list-item two-line"
+          data-testid={sectionKey ? `${sectionKey}_pair_${item.key}` : undefined}
+        >
           <div>
             <span
               className="list-key"
@@ -76,7 +68,10 @@ export const PairList: FC<PairListProps> = ({
             >
               {item.key}
             </span>
-            <span data-testid={sectionKey ? `${sectionKey}_pair_value_${item.key}` : undefined}>
+            <span
+              className="list-value"
+              data-testid={sectionKey ? `${sectionKey}_pair_value_${item.key}` : undefined}
+            >
               {item.value}
             </span>
           </div>
@@ -85,16 +80,21 @@ export const PairList: FC<PairListProps> = ({
               type="button"
               className="delete-btn"
               onClick={() => onRemove(item.key)}
+              aria-label={`Remove ${item.key}`}
               data-testid={sectionKey ? `${sectionKey}_remove_${item.key}` : undefined}
             >
               <MdClose />
             </button>
           ) : null}
         </div>
-      ))}
-    </div>
-  );
-};
+      ))
+    ) : loading ? (
+      <LoadingState testId={sectionKey ? `${sectionKey}_loading` : undefined} />
+    ) : (
+      <EmptyState text={emptyText} testId={sectionKey ? `${sectionKey}_empty` : undefined} />
+    )}
+  </div>
+);
 
 export const SingleList: FC<SingleListProps> = ({
   items,
@@ -108,39 +108,41 @@ export const SingleList: FC<SingleListProps> = ({
   const displayItems = showAll ? items : items.slice(0, COLLAPSE_THRESHOLD);
   const hiddenCount = items.length - COLLAPSE_THRESHOLD;
 
-  if (items.length === 0) {
-    return (
-      <div className="card list-card">
-        {loading ? (
-          <LoadingState testId={sectionKey ? `${sectionKey}_loading` : undefined} />
-        ) : (
-          <EmptyState text={emptyText} testId={sectionKey ? `${sectionKey}_empty` : undefined} />
-        )}
-      </div>
-    );
-  }
-
   return (
-    <div className="card list-card">
-      {displayItems.map((item) => (
-        <div key={item} className="list-item">
-          <span data-testid={sectionKey ? `${sectionKey}_value_${item}` : undefined}>{item}</span>
-          {onRemove ? (
-            <button
-              type="button"
-              className="delete-btn"
-              onClick={() => onRemove(item)}
-              data-testid={sectionKey ? `${sectionKey}_remove_${item}` : undefined}
-            >
-              <MdClose />
+    <div className="card">
+      {items.length ? (
+        <>
+          {displayItems.map((item) => (
+            <div key={item} className="list-item">
+              <span
+                className="list-text"
+                data-testid={sectionKey ? `${sectionKey}_value_${item}` : undefined}
+              >
+                {item}
+              </span>
+              {onRemove ? (
+                <button
+                  type="button"
+                  className="delete-btn"
+                  onClick={() => onRemove(item)}
+                  aria-label={`Remove ${item}`}
+                  data-testid={sectionKey ? `${sectionKey}_remove_${item}` : undefined}
+                >
+                  <MdClose />
+                </button>
+              ) : null}
+            </div>
+          ))}
+          {!showAll && hiddenCount > 0 && (
+            <button type="button" className="more-link" onClick={() => setExpanded(true)}>
+              {hiddenCount} more
             </button>
-          ) : null}
-        </div>
-      ))}
-      {!showAll && hiddenCount > 0 && (
-        <button type="button" className="more-link" onClick={() => setExpanded(true)}>
-          {hiddenCount} more
-        </button>
+          )}
+        </>
+      ) : loading ? (
+        <LoadingState testId={sectionKey ? `${sectionKey}_loading` : undefined} />
+      ) : (
+        <EmptyState text={emptyText} testId={sectionKey ? `${sectionKey}_empty` : undefined} />
       )}
     </div>
   );

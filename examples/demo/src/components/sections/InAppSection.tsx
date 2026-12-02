@@ -14,7 +14,7 @@ const InAppSection: FC<InAppSectionProps> = ({
   onInfoTap,
   onTogglePaused,
 }) => (
-  <SectionCard title="IN-APP MESSAGING" sectionKey="iam" onInfoTap={onInfoTap}>
+  <SectionCard title="In-App Messaging" onInfoTap={onInfoTap} sectionKey="iam">
     <ToggleRow
       label="Pause In-App Messages"
       description="Toggle in-app message display"

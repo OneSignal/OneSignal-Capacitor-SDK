@@ -29,7 +29,7 @@ const LocationSection: FC<LocationSectionProps> = ({
   };
 
   return (
-    <SectionCard title="LOCATION" sectionKey="location" onInfoTap={onInfoTap}>
+    <SectionCard title="Location" onInfoTap={onInfoTap} sectionKey="location">
       <ToggleRow
         label="Location Shared"
         description="Share device location with OneSignal"
@@ -39,14 +39,15 @@ const LocationSection: FC<LocationSectionProps> = ({
       />
       <ButtonGrid>
         <ActionButton type="button" onClick={onPromptLocation} data-testid="prompt_location_button">
-          PROMPT LOCATION
+          Prompt Location
         </ActionButton>
         <ActionButton
+          variant="secondary"
           type="button"
           onClick={() => void handleCheckLocation()}
           data-testid="check_location_button"
         >
-          CHECK LOCATION
+          Check Location
         </ActionButton>
       </ButtonGrid>
     </SectionCard>

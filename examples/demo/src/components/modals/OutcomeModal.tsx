@@ -44,9 +44,9 @@ const OutcomeModal: FC<OutcomeModalProps> = ({ open, onClose, onSubmit }) => {
           onSubmit(trimmed, mode, null);
         }}
       >
-        <h3 className="outcome-title">Send Outcome</h3>
-        <div className="radio-list outcome-radio-list">
-          <label>
+        <h3>Send Outcome</h3>
+        <div className="choice-list">
+          <label className="choice-row">
             <input
               type="radio"
               checked={mode === 'normal'}
@@ -55,7 +55,7 @@ const OutcomeModal: FC<OutcomeModalProps> = ({ open, onClose, onSubmit }) => {
             />
             Normal Outcome
           </label>
-          <label>
+          <label className="choice-row">
             <input
               type="radio"
               checked={mode === 'unique'}
@@ -64,7 +64,7 @@ const OutcomeModal: FC<OutcomeModalProps> = ({ open, onClose, onSubmit }) => {
             />
             Unique Outcome
           </label>
-          <label>
+          <label className="choice-row">
             <input
               type="radio"
               checked={mode === 'value'}
@@ -75,7 +75,6 @@ const OutcomeModal: FC<OutcomeModalProps> = ({ open, onClose, onSubmit }) => {
           </label>
         </div>
         <input
-          className="outcome-input"
           value={name}
           onChange={(event) => setName(event.target.value)}
           placeholder="Outcome Name"
@@ -83,15 +82,14 @@ const OutcomeModal: FC<OutcomeModalProps> = ({ open, onClose, onSubmit }) => {
         />
         {mode === 'value' ? (
           <input
-            className="outcome-input"
             value={value}
             onChange={(event) => setValue(event.target.value)}
             placeholder="Outcome Value"
             data-testid="outcome_value_input"
           />
         ) : null}
-        <div className="modal-actions outcome-actions">
-          <button type="button" onClick={onClose}>
+        <div className="modal-actions">
+          <button type="button" className="modal-cancel" onClick={onClose}>
             Cancel
           </button>
           <button type="submit" data-testid="outcome_send_button">
