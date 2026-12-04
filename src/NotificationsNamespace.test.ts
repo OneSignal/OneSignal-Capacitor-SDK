@@ -275,6 +275,63 @@ describe('Notifications', () => {
     });
   });
 
+  describe('dispatch', () => {
+    const eventData = {
+      click: mockNotificationClickEvent(),
+      foregroundWillDisplay: mockNotification(),
+      permissionChange: { permission: true },
+    };
+    const eventTypes = [['click'], ['foregroundWillDisplay'], ['permissionChange']] as const;
+
+    test.each(eventTypes)('should call every %s listener when one removes itself', (eventType) => {
+      const calls: string[] = [];
+      const a = () => {
+        calls.push('a');
+        notifications.removeEventListener(eventType, a);
+      };
+      notifications.addEventListener(eventType, a);
+      notifications.addEventListener(eventType, () => calls.push('b'));
+      notifications.addEventListener(eventType, () => calls.push('c'));
+
+      const callback = mockPlugin.addListener.mock.calls[0][1];
+      callback(eventData[eventType]);
+
+      expect(calls).toEqual(['a', 'b', 'c']);
+    });
+
+    test.each(eventTypes)('should call every %s listener when one throws', (eventType) => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const after = vi.fn();
+      notifications.addEventListener(eventType, () => {
+        throw new Error('boom');
+      });
+      notifications.addEventListener(eventType, after);
+
+      const callback = mockPlugin.addListener.mock.calls[0][1];
+      callback(eventData[eventType]);
+
+      expect(after).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalled();
+      error.mockRestore();
+    });
+
+    test('should still proceed with foregroundWillDisplay when a listener throws', () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      notifications.addEventListener('foregroundWillDisplay', () => {
+        throw new Error('boom');
+      });
+
+      const notificationData = mockNotification();
+      const callback = mockPlugin.addListener.mock.calls[0][1];
+      callback(notificationData);
+
+      expect(mockPlugin.proceedWithWillDisplay).toHaveBeenCalledWith({
+        notificationId: notificationData.notificationId,
+      });
+      error.mockRestore();
+    });
+  });
+
   describe('removeEventListener', () => {
     test.each([['click'], ['foregroundWillDisplay'], ['permissionChange']] as const)(
       'should remove %s event listener',

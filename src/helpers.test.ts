@@ -1,6 +1,12 @@
 import { describe, expect, test, vi } from 'vite-plus/test';
 
-import { isMissing, hasMissingEntries, hasMissingItems } from './helpers';
+import {
+  isMissing,
+  hasMissingEntries,
+  hasMissingItems,
+  processFunctionList,
+  removeListener,
+} from './helpers';
 
 describe('isMissing', () => {
   test('rejects null, empty, and non-strings', () => {
@@ -52,6 +58,47 @@ describe('hasMissingItems', () => {
     expect(hasMissingItems(['a', 'b'], 'removeTags', 'key')).toBe(false);
     expect(hasMissingItems([], 'removeTags', 'key')).toBe(false);
 
+    error.mockRestore();
+  });
+});
+
+describe('processFunctionList', () => {
+  test('calls every listener when one removes itself during dispatch', () => {
+    const calls: string[] = [];
+    const listeners: ((event: number) => void)[] = [];
+    const a = () => {
+      calls.push('a');
+      removeListener(listeners, a);
+    };
+    listeners.push(
+      a,
+      () => calls.push('b'),
+      () => calls.push('c'),
+    );
+
+    processFunctionList(listeners, 1);
+
+    expect(calls).toEqual(['a', 'b', 'c']);
+    expect(listeners).toHaveLength(2);
+  });
+
+  test('keeps calling listeners after one throws and reports the error', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const thrown = new Error('boom');
+    const after = vi.fn();
+
+    processFunctionList(
+      [
+        () => {
+          throw thrown;
+        },
+        after,
+      ],
+      1,
+    );
+
+    expect(after).toHaveBeenCalledWith(1);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('[OneSignal]'), thrown);
     error.mockRestore();
   });
 });

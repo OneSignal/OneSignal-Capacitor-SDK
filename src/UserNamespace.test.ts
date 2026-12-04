@@ -283,6 +283,40 @@ describe('User', () => {
     });
   });
 
+  describe('dispatch', () => {
+    test('should call every change listener when one removes itself', () => {
+      const calls: string[] = [];
+      const a = () => {
+        calls.push('a');
+        user.removeEventListener('change', a);
+      };
+      user.addEventListener('change', a);
+      user.addEventListener('change', () => calls.push('b'));
+      user.addEventListener('change', () => calls.push('c'));
+
+      const callback = mockPlugin.addListener.mock.calls[0][1];
+      callback(USER_CHANGED_STATE);
+
+      expect(calls).toEqual(['a', 'b', 'c']);
+    });
+
+    test('should call every change listener when one throws', () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const after = vi.fn();
+      user.addEventListener('change', () => {
+        throw new Error('boom');
+      });
+      user.addEventListener('change', after);
+
+      const callback = mockPlugin.addListener.mock.calls[0][1];
+      callback(USER_CHANGED_STATE);
+
+      expect(after).toHaveBeenCalledWith(USER_CHANGED_STATE);
+      expect(error).toHaveBeenCalled();
+      error.mockRestore();
+    });
+  });
+
   describe('removeEventListener', () => {
     test('should remove listener from observer list', () => {
       const mockListener = vi.fn();
