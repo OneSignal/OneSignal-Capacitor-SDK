@@ -110,6 +110,7 @@ Notes:
 ## Other demos
 
 - [`demo-no-location`](../demo-no-location): app without the native location module
+- [`demo-no-iam`](../demo-no-iam): app without the native in-app messages module
 - [`demo-nx`](../demo-nx): Nx + pnpm monorepo repro
 - [`demo-cap7`](../demo-cap7): minimal Capacitor 7 + Angular app
 
