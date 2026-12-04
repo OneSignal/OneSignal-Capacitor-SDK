@@ -40,17 +40,22 @@ New Capacitor 8 apps use SPM by default. To migrate an existing CocoaPods app:
 2. The assistant removes the `Podfile`. If you added a Notification Service Extension or Live Activity widget, add the `https://github.com/OneSignal/OneSignal-XCFramework` package to that target in Xcode: `OneSignalExtension` for the extension and `OneSignalFramework` for the widget.
 3. Run `npx cap sync ios`.
 
-## Disabling OneSignal Location
+## Excluding optional native modules
 
-If your app does not use `OneSignal.Location`, you can exclude the native OneSignal location module from iOS and Android builds.
+If your app does not use `OneSignal.Location` or `OneSignal.InAppMessages`, you can exclude those native OneSignal modules from iOS and Android builds.
 
-Set `ONESIGNAL_DISABLE_LOCATION=true` in the environment before resolving or building native dependencies. The value is case-insensitive, and `1` is also accepted.
+| Environment variable                | Excludes                  | Behavior when excluded                                                                       |
+| ----------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------- |
+| `ONESIGNAL_DISABLE_LOCATION`        | Location module           | `OneSignal.Location` calls are ignored and `isShared()` resolves `false` on Android.          |
+| `ONESIGNAL_DISABLE_IN_APP_MESSAGES` | In-app messages module    | `OneSignal.InAppMessages` calls are ignored, no in-app messages display, `getPaused()` resolves `true`. |
+
+Set the variable to `true` in the environment before resolving or building native dependencies. The value is case-insensitive, and `1` is also accepted. The variables can be combined.
 
 ```bash
 ONESIGNAL_DISABLE_LOCATION=true npx cap sync
 ```
 
-For day-to-day native builds and runs, keep the same environment variable set so Capacitor, Swift Package Manager, and Gradle do not re-resolve with the location module included:
+For day-to-day native builds and runs, keep the same environment variable set so Capacitor, Swift Package Manager, and Gradle do not re-resolve with the module included:
 
 ```bash
 ONESIGNAL_DISABLE_LOCATION=true npx cap run ios
@@ -62,16 +67,15 @@ In GitHub Actions, set it once at the job or step level so Swift Package Manager
 ```yaml
 env:
   ONESIGNAL_DISABLE_LOCATION: true
+  ONESIGNAL_DISABLE_IN_APP_MESSAGES: true
 ```
-
-With the location module disabled, calls to `OneSignal.Location` are ignored on Android and `OneSignal.Location.isShared()` resolves `false`.
 
 ### Applying the change
 
-The environment variable is read when native dependencies are resolved. If you change the variable in an existing project, clear the relevant cache and re-resolve in a shell where the variable is exported.
+The environment variables are read when native dependencies are resolved. If you change a variable in an existing project, clear the relevant cache and re-resolve in a shell where the variable is exported.
 
 > [!IMPORTANT]
-> When using Xcode or Android Studio, launch the IDE from a terminal that has `ONESIGNAL_DISABLE_LOCATION` exported. An IDE launched from the Dock/Finder does not inherit variables set only in your shell profile.
+> When using Xcode or Android Studio, launch the IDE from a terminal that has the variables exported. An IDE launched from the Dock/Finder does not inherit variables set only in your shell profile.
 
 Swift Package Manager:
 
@@ -82,7 +86,7 @@ ONESIGNAL_DISABLE_LOCATION=true npx cap sync ios
 
 In Xcode, you can instead use **File -> Packages -> Reset Package Caches** with the variable exported, then build.
 
-Android Gradle, which re-reads the variable on each configuration:
+Android Gradle, which re-reads the variables on each configuration:
 
 ```bash
 ONESIGNAL_DISABLE_LOCATION=true npx cap sync android
@@ -90,7 +94,7 @@ cd android
 ONESIGNAL_DISABLE_LOCATION=true ./gradlew assembleDebug
 ```
 
-On CI, key any DerivedData, SwiftPM, or Gradle caches on the value of `ONESIGNAL_DISABLE_LOCATION` so a restored cache does not resurrect the location module.
+On CI, key any DerivedData, SwiftPM, or Gradle caches on the values of these variables so a restored cache does not resurrect an excluded module.
 
 ## Usage
 

@@ -48,6 +48,8 @@ class OneSignalCapacitorPlugin : Plugin(),
         private const val PERMISSION_AUTHORIZED = 2
         private const val LOCATION_CALL_FAILED =
             "OneSignal.Location call failed. The location module may not be included in this build."
+        private const val IN_APP_MESSAGES_CALL_FAILED =
+            "OneSignal.InAppMessages call failed. The in-app-messages module may not be included in this build."
     }
 
     private val notificationWillDisplayCache = mutableMapOf<String, INotificationWillDisplayEvent>()
@@ -63,6 +65,15 @@ class OneSignalCapacitorPlugin : Plugin(),
     private fun logLocationCallFailed(throwable: Throwable) {
         Logging.error(LOCATION_CALL_FAILED, throwable)
     }
+
+    // Without the in-app-messages module, OneSignal.InAppMessages throws on every call.
+    private inline fun <T> withInAppMessages(fallback: T, block: () -> T): T =
+        try {
+            block()
+        } catch (t: Throwable) {
+            Logging.error(IN_APP_MESSAGES_CALL_FAILED, t)
+            fallback
+        }
 
     private val permissionObserver = object : IPermissionObserver {
         override fun onNotificationPermissionChange(permission: Boolean) {
@@ -147,8 +158,10 @@ class OneSignalCapacitorPlugin : Plugin(),
         OneSignal.Notifications.addClickListener(this)
         OneSignal.User.pushSubscription.addObserver(pushSubscriptionObserver)
         OneSignal.User.addObserver(userStateObserver)
-        OneSignal.InAppMessages.addLifecycleListener(this)
-        OneSignal.InAppMessages.addClickListener(this)
+        withInAppMessages(Unit) {
+            OneSignal.InAppMessages.addLifecycleListener(this)
+            OneSignal.InAppMessages.addClickListener(this)
+        }
 
         call.resolve()
     }
@@ -575,7 +588,7 @@ class OneSignalCapacitorPlugin : Plugin(),
         }
         val triggers = mutableMapOf<String, String>()
         triggersObj.keys().forEach { key -> triggersObj.getString(key)?.let { triggers[key] = it } }
-        OneSignal.InAppMessages.addTriggers(triggers)
+        withInAppMessages(Unit) { OneSignal.InAppMessages.addTriggers(triggers) }
         call.resolve()
     }
 
@@ -589,27 +602,27 @@ class OneSignalCapacitorPlugin : Plugin(),
         for (i in 0 until keysArr.length()) {
             keys.add(keysArr.getString(i))
         }
-        OneSignal.InAppMessages.removeTriggers(keys)
+        withInAppMessages(Unit) { OneSignal.InAppMessages.removeTriggers(keys) }
         call.resolve()
     }
 
     @PluginMethod
     fun clearTriggers(call: PluginCall) {
-        OneSignal.InAppMessages.clearTriggers()
+        withInAppMessages(Unit) { OneSignal.InAppMessages.clearTriggers() }
         call.resolve()
     }
 
     @PluginMethod
     fun setPaused(call: PluginCall) {
         val pause = call.getBoolean("pause") ?: false
-        OneSignal.InAppMessages.paused = pause
+        withInAppMessages(Unit) { OneSignal.InAppMessages.paused = pause }
         call.resolve()
     }
 
     @PluginMethod
     fun isPaused(call: PluginCall) {
         val ret = JSObject()
-        ret.put("paused", OneSignal.InAppMessages.paused)
+        ret.put("paused", withInAppMessages(true) { OneSignal.InAppMessages.paused })
         call.resolve(ret)
     }
 
