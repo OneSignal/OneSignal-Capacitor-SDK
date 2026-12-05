@@ -48,17 +48,20 @@ class OneSignalCapacitorPlugin : Plugin(),
         private const val PERMISSION_AUTHORIZED = 2
         private const val LOCATION_CALL_FAILED =
             "OneSignal.Location call failed. The location module may not be included in this build."
-        private const val IN_APP_MESSAGES_EXCLUDED =
-            "OneSignal.InAppMessages call ignored: the in-app-messages module is excluded (ONESIGNAL_DISABLE_IN_APP_MESSAGES)."
 
         // The SDK loads its modules by this class name, so it is stable and kept by R8.
         private val inAppMessagesAvailable: Boolean by lazy {
-            try {
-                Class.forName("com.onesignal.inAppMessages.InAppMessagesModule")
-                true
-            } catch (e: ClassNotFoundException) {
-                false
+            runCatching { Class.forName("com.onesignal.inAppMessages.InAppMessagesModule") }.isSuccess
+        }
+
+        private fun warnIfExcluded(): Boolean {
+            if (!inAppMessagesAvailable) {
+                Logging.warn(
+                    "OneSignal.InAppMessages call ignored: the in-app-messages module is excluded " +
+                        "(ONESIGNAL_DISABLE_IN_APP_MESSAGES).",
+                )
             }
+            return !inAppMessagesAvailable
         }
     }
 
@@ -76,14 +79,6 @@ class OneSignalCapacitorPlugin : Plugin(),
         Logging.error(LOCATION_CALL_FAILED, throwable)
     }
 
-    // Only a missing module falls back; other SDK errors, like calling before initialize, still surface.
-    private inline fun <T> withInAppMessages(fallback: T, block: () -> T): T {
-        if (!inAppMessagesAvailable) {
-            Logging.warn(IN_APP_MESSAGES_EXCLUDED)
-            return fallback
-        }
-        return block()
-    }
 
     private val permissionObserver = object : IPermissionObserver {
         override fun onNotificationPermissionChange(permission: Boolean) {
@@ -598,7 +593,7 @@ class OneSignalCapacitorPlugin : Plugin(),
         }
         val triggers = mutableMapOf<String, String>()
         triggersObj.keys().forEach { key -> triggersObj.getString(key)?.let { triggers[key] = it } }
-        withInAppMessages(Unit) { OneSignal.InAppMessages.addTriggers(triggers) }
+        if (!warnIfExcluded()) OneSignal.InAppMessages.addTriggers(triggers)
         call.resolve()
     }
 
@@ -612,27 +607,28 @@ class OneSignalCapacitorPlugin : Plugin(),
         for (i in 0 until keysArr.length()) {
             keys.add(keysArr.getString(i))
         }
-        withInAppMessages(Unit) { OneSignal.InAppMessages.removeTriggers(keys) }
+        if (!warnIfExcluded()) OneSignal.InAppMessages.removeTriggers(keys)
         call.resolve()
     }
 
     @PluginMethod
     fun clearTriggers(call: PluginCall) {
-        withInAppMessages(Unit) { OneSignal.InAppMessages.clearTriggers() }
+        if (!warnIfExcluded()) OneSignal.InAppMessages.clearTriggers()
         call.resolve()
     }
 
     @PluginMethod
     fun setPaused(call: PluginCall) {
         val pause = call.getBoolean("pause") ?: false
-        withInAppMessages(Unit) { OneSignal.InAppMessages.paused = pause }
+        if (!warnIfExcluded()) OneSignal.InAppMessages.paused = pause
         call.resolve()
     }
 
     @PluginMethod
     fun isPaused(call: PluginCall) {
         val ret = JSObject()
-        ret.put("paused", withInAppMessages(true) { OneSignal.InAppMessages.paused })
+        // Excluded module means no in-app messages can show, matching the iOS SDK stub.
+        ret.put("paused", warnIfExcluded() || OneSignal.InAppMessages.paused)
         call.resolve(ret)
     }
 
