@@ -48,9 +48,18 @@ class OneSignalCapacitorPlugin : Plugin(),
         private const val PERMISSION_AUTHORIZED = 2
         private const val LOCATION_CALL_FAILED =
             "OneSignal.Location call failed. The location module may not be included in this build."
-        private const val IN_APP_MESSAGES_CALL_FAILED =
-            "OneSignal.InAppMessages call failed. The in-app-messages module may be excluded " +
-                "(ONESIGNAL_DISABLE_IN_APP_MESSAGES), or OneSignal may not be initialized."
+        private const val IN_APP_MESSAGES_EXCLUDED =
+            "OneSignal.InAppMessages call ignored: the in-app-messages module is excluded (ONESIGNAL_DISABLE_IN_APP_MESSAGES)."
+
+        // The SDK loads its modules by this class name, so it is stable and kept by R8.
+        private val inAppMessagesAvailable: Boolean by lazy {
+            try {
+                Class.forName("com.onesignal.inAppMessages.InAppMessagesModule")
+                true
+            } catch (e: ClassNotFoundException) {
+                false
+            }
+        }
     }
 
     private val notificationWillDisplayCache = mutableMapOf<String, INotificationWillDisplayEvent>()
@@ -67,14 +76,14 @@ class OneSignalCapacitorPlugin : Plugin(),
         Logging.error(LOCATION_CALL_FAILED, throwable)
     }
 
-    // Without the in-app-messages module, OneSignal.InAppMessages throws on every call.
-    private inline fun <T> withInAppMessages(fallback: T, block: () -> T): T =
-        try {
-            block()
-        } catch (t: Throwable) {
-            Logging.error(IN_APP_MESSAGES_CALL_FAILED, t)
-            fallback
+    // Only a missing module falls back; other SDK errors, like calling before initialize, still surface.
+    private inline fun <T> withInAppMessages(fallback: T, block: () -> T): T {
+        if (!inAppMessagesAvailable) {
+            Logging.warn(IN_APP_MESSAGES_EXCLUDED)
+            return fallback
         }
+        return block()
+    }
 
     private val permissionObserver = object : IPermissionObserver {
         override fun onNotificationPermissionChange(permission: Boolean) {
@@ -159,12 +168,9 @@ class OneSignalCapacitorPlugin : Plugin(),
         OneSignal.Notifications.addClickListener(this)
         OneSignal.User.pushSubscription.addObserver(pushSubscriptionObserver)
         OneSignal.User.addObserver(userStateObserver)
-        // Debug, not error: apps that exclude the module hit this on every launch by design.
-        try {
+        if (inAppMessagesAvailable) {
             OneSignal.InAppMessages.addLifecycleListener(this)
             OneSignal.InAppMessages.addClickListener(this)
-        } catch (t: Throwable) {
-            Logging.debug("OneSignal in-app message listeners unavailable, the module may be excluded: ${t.message}")
         }
 
         call.resolve()
