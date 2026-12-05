@@ -44,6 +44,21 @@ export function removeListener<T>(
 }
 
 /**
+ * Calls each listener with the event. Iterates a snapshot so a listener can
+ * remove itself without skipping the next one, and isolates throws so one
+ * failing listener does not stop the rest.
+ */
+export function processFunctionList<T>(array: ((event: T) => void)[], param: T): void {
+  for (const listener of array.slice()) {
+    try {
+      listener(param);
+    } catch (error) {
+      console.error('[OneSignal] Event listener threw an error:', error);
+    }
+  }
+}
+
+/**
  * Returns true if the value is a JSON-serializable object.
  */
 export function isObjectSerializable(value: unknown): boolean {

@@ -2,7 +2,7 @@ import type { PluginListenerHandle } from '@capacitor/core';
 
 import type { OneSignalNotificationsAPI } from './api';
 import type { OneSignalCapacitorPlugin } from './definitions';
-import { removeListener } from './helpers';
+import { processFunctionList, removeListener } from './helpers';
 import { NotificationWillDisplayEvent } from './NotificationReceivedEvent';
 import { OSNotification, type ReceivedEvent } from './OSNotification';
 import type {
@@ -38,12 +38,6 @@ export default class Notifications implements OneSignalNotificationsAPI {
 
   constructor(plugin: OneSignalCapacitorPlugin) {
     this._plugin = plugin;
-  }
-
-  private _processFunctionList<T>(array: ((event: T) => void)[], param: T): void {
-    for (let i = 0; i < array.length; i++) {
-      array[i](param);
-    }
   }
 
   /**
@@ -123,7 +117,7 @@ export default class Notifications implements OneSignalNotificationsAPI {
           'notificationClick',
           (json: ReceivedNotificationClickEvent) => {
             if (this._notificationClickedListeners.length === 0) return;
-            this._processFunctionList(this._notificationClickedListeners, {
+            processFunctionList(this._notificationClickedListeners, {
               ...json,
               notification: new OSNotification(json.notification),
             });
@@ -139,12 +133,17 @@ export default class Notifications implements OneSignalNotificationsAPI {
         this._foregroundWillDisplayListenerHandle = this._plugin.addListener(
           'notificationForegroundWillDisplay',
           (notification: OSNotification) => {
-            this._notificationWillDisplayListeners.forEach((listener) => {
-              listener(new NotificationWillDisplayEvent(notification));
-            });
-            void this._plugin.proceedWithWillDisplay({
-              notificationId: notification.notificationId,
-            });
+            try {
+              processFunctionList(
+                this._notificationWillDisplayListeners,
+                new NotificationWillDisplayEvent(notification),
+              );
+            } finally {
+              // Native holds the notification until proceed arrives, so it must always be sent.
+              void this._plugin.proceedWithWillDisplay({
+                notificationId: notification.notificationId,
+              });
+            }
           },
         );
       }
@@ -153,7 +152,7 @@ export default class Notifications implements OneSignalNotificationsAPI {
       if (!this._hasRegisteredPermissionListener) {
         this._hasRegisteredPermissionListener = true;
         void this._plugin.addListener('permissionChange', (state: { permission: boolean }) => {
-          this._processFunctionList(this._permissionObserverList, state.permission);
+          processFunctionList(this._permissionObserverList, state.permission);
         });
       }
     }

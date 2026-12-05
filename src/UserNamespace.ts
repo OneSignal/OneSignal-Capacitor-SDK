@@ -5,6 +5,7 @@ import {
   isMissing,
   hasMissingEntries,
   hasMissingItems,
+  processFunctionList,
   removeListener,
 } from './helpers';
 import PushSubscription from './PushSubscriptionNamespace';
@@ -28,15 +29,6 @@ export default class User implements OneSignalUserAPI {
   constructor(plugin: OneSignalCapacitorPlugin) {
     this._plugin = plugin;
     this.pushSubscription = new PushSubscription(plugin);
-  }
-
-  private _processFunctionList(
-    array: ((event: UserChangedState) => void)[],
-    param: UserChangedState,
-  ): void {
-    for (let i = 0; i < array.length; i++) {
-      array[i](param);
-    }
   }
 
   /**
@@ -194,7 +186,7 @@ export default class User implements OneSignalUserAPI {
     if (!this._hasRegisteredChangeListener) {
       this._hasRegisteredChangeListener = true;
       void this._plugin.addListener('userStateChange', (state: UserChangedState) => {
-        this._processFunctionList(this._userStateObserverList, state);
+        processFunctionList(this._userStateObserverList, state);
       });
     }
   }
