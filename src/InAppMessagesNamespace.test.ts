@@ -108,6 +108,49 @@ describe('InAppMessages', () => {
     );
   });
 
+  describe('dispatch', () => {
+    const data = { message: { messageId: 'test' } } as InAppMessageWillDisplayEvent;
+    const eventTypes = [
+      ['click'],
+      ['willDisplay'],
+      ['didDisplay'],
+      ['willDismiss'],
+      ['didDismiss'],
+    ] as const;
+
+    test.each(eventTypes)('should call every %s listener when one removes itself', (eventType) => {
+      const calls: string[] = [];
+      const a = () => {
+        calls.push('a');
+        inAppMessages.removeEventListener(eventType, a);
+      };
+      inAppMessages.addEventListener(eventType, a);
+      inAppMessages.addEventListener(eventType, () => calls.push('b'));
+      inAppMessages.addEventListener(eventType, () => calls.push('c'));
+
+      const callback = mockPlugin.addListener.mock.calls[0][1];
+      callback(data);
+
+      expect(calls).toEqual(['a', 'b', 'c']);
+    });
+
+    test.each(eventTypes)('should call every %s listener when one throws', (eventType) => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const after = vi.fn();
+      inAppMessages.addEventListener(eventType, () => {
+        throw new Error('boom');
+      });
+      inAppMessages.addEventListener(eventType, after);
+
+      const callback = mockPlugin.addListener.mock.calls[0][1];
+      callback(data);
+
+      expect(after).toHaveBeenCalledTimes(1);
+      expect(error).toHaveBeenCalled();
+      error.mockRestore();
+    });
+  });
+
   describe('removeEventListener', () => {
     test.each([
       ['click'],

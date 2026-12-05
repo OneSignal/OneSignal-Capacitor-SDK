@@ -1,6 +1,6 @@
 import type { OneSignalPushSubscriptionAPI } from './api';
 import type { OneSignalCapacitorPlugin } from './definitions';
-import { removeListener } from './helpers';
+import { processFunctionList, removeListener } from './helpers';
 
 export interface PushSubscriptionState {
   id?: string;
@@ -21,15 +21,6 @@ export default class PushSubscription implements OneSignalPushSubscriptionAPI {
 
   constructor(plugin: OneSignalCapacitorPlugin) {
     this._plugin = plugin;
-  }
-
-  private _processFunctionList(
-    array: ((event: PushSubscriptionChangedState) => void)[],
-    param: PushSubscriptionChangedState,
-  ): void {
-    for (let i = 0; i < array.length; i++) {
-      array[i](param);
-    }
   }
 
   /**
@@ -75,7 +66,7 @@ export default class PushSubscription implements OneSignalPushSubscriptionAPI {
       void this._plugin.addListener(
         'pushSubscriptionChange',
         (state: PushSubscriptionChangedState) => {
-          this._processFunctionList(this._subscriptionObserverList, state);
+          processFunctionList(this._subscriptionObserverList, state);
         },
       );
     }
