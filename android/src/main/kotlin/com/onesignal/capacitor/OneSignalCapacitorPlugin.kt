@@ -48,6 +48,21 @@ class OneSignalCapacitorPlugin : Plugin(),
         private const val PERMISSION_AUTHORIZED = 2
         private const val LOCATION_CALL_FAILED =
             "OneSignal.Location call failed. The location module may not be included in this build."
+
+        // The SDK loads its modules by this class name, so it is stable and kept by R8.
+        private val inAppMessagesAvailable: Boolean by lazy {
+            runCatching { Class.forName("com.onesignal.inAppMessages.InAppMessagesModule") }.isSuccess
+        }
+
+        private fun warnIfExcluded(): Boolean {
+            if (!inAppMessagesAvailable) {
+                Logging.warn(
+                    "OneSignal.InAppMessages call ignored: the in-app-messages module is excluded " +
+                        "(ONESIGNAL_DISABLE_IN_APP_MESSAGES).",
+                )
+            }
+            return !inAppMessagesAvailable
+        }
     }
 
     private val notificationWillDisplayCache = mutableMapOf<String, INotificationWillDisplayEvent>()
@@ -112,8 +127,10 @@ class OneSignalCapacitorPlugin : Plugin(),
             OneSignal.Notifications.removeClickListener(this)
             OneSignal.User.pushSubscription.removeObserver(pushSubscriptionObserver)
             OneSignal.User.removeObserver(userStateObserver)
-            OneSignal.InAppMessages.removeLifecycleListener(this)
-            OneSignal.InAppMessages.removeClickListener(this)
+            if (inAppMessagesAvailable) {
+                OneSignal.InAppMessages.removeLifecycleListener(this)
+                OneSignal.InAppMessages.removeClickListener(this)
+            }
         }
         notificationWillDisplayCache.clear()
         preventDefaultCache.clear()
@@ -147,8 +164,10 @@ class OneSignalCapacitorPlugin : Plugin(),
         OneSignal.Notifications.addClickListener(this)
         OneSignal.User.pushSubscription.addObserver(pushSubscriptionObserver)
         OneSignal.User.addObserver(userStateObserver)
-        OneSignal.InAppMessages.addLifecycleListener(this)
-        OneSignal.InAppMessages.addClickListener(this)
+        if (inAppMessagesAvailable) {
+            OneSignal.InAppMessages.addLifecycleListener(this)
+            OneSignal.InAppMessages.addClickListener(this)
+        }
 
         call.resolve()
     }
@@ -575,7 +594,7 @@ class OneSignalCapacitorPlugin : Plugin(),
         }
         val triggers = mutableMapOf<String, String>()
         triggersObj.keys().forEach { key -> triggersObj.getString(key)?.let { triggers[key] = it } }
-        OneSignal.InAppMessages.addTriggers(triggers)
+        if (!warnIfExcluded()) OneSignal.InAppMessages.addTriggers(triggers)
         call.resolve()
     }
 
@@ -589,27 +608,28 @@ class OneSignalCapacitorPlugin : Plugin(),
         for (i in 0 until keysArr.length()) {
             keys.add(keysArr.getString(i))
         }
-        OneSignal.InAppMessages.removeTriggers(keys)
+        if (!warnIfExcluded()) OneSignal.InAppMessages.removeTriggers(keys)
         call.resolve()
     }
 
     @PluginMethod
     fun clearTriggers(call: PluginCall) {
-        OneSignal.InAppMessages.clearTriggers()
+        if (!warnIfExcluded()) OneSignal.InAppMessages.clearTriggers()
         call.resolve()
     }
 
     @PluginMethod
     fun setPaused(call: PluginCall) {
         val pause = call.getBoolean("pause") ?: false
-        OneSignal.InAppMessages.paused = pause
+        if (!warnIfExcluded()) OneSignal.InAppMessages.paused = pause
         call.resolve()
     }
 
     @PluginMethod
     fun isPaused(call: PluginCall) {
         val ret = JSObject()
-        ret.put("paused", OneSignal.InAppMessages.paused)
+        // Excluded module means no in-app messages can show, matching the iOS SDK stub.
+        ret.put("paused", warnIfExcluded() || OneSignal.InAppMessages.paused)
         call.resolve(ret)
     }
 

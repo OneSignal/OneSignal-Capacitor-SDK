@@ -94,6 +94,7 @@ val junitVersion: String = propertyOrCatalog("junitVersion", "junit")
 val androidxAppCompatVersion: String = propertyOrCatalog("androidxAppCompatVersion", "androidxAppCompat")
 val oneSignalVersion: String = catalogVersion("onesignal")
 val oneSignalDisableLocation: Boolean = envFlag("ONESIGNAL_DISABLE_LOCATION")
+val oneSignalDisableInAppMessages: Boolean = envFlag("ONESIGNAL_DISABLE_IN_APP_MESSAGES")
 
 extra["junitVersion"] = junitVersion
 extra["androidxAppCompatVersion"] = androidxAppCompatVersion
@@ -132,10 +133,15 @@ repositories {
 dependencies {
     "implementation"(project(":capacitor-android"))
     "implementation"("androidx.appcompat:appcompat:$androidxAppCompatVersion")
-    if (oneSignalDisableLocation) {
+    if (oneSignalDisableLocation || oneSignalDisableInAppMessages) {
         "implementation"("com.onesignal:core:$oneSignalVersion")
         "implementation"("com.onesignal:notifications:$oneSignalVersion")
-        "implementation"("com.onesignal:in-app-messages:$oneSignalVersion")
+        if (!oneSignalDisableInAppMessages) {
+            "implementation"("com.onesignal:in-app-messages:$oneSignalVersion")
+        }
+        if (!oneSignalDisableLocation) {
+            "implementation"("com.onesignal:location:$oneSignalVersion")
+        }
     } else {
         "implementation"("com.onesignal:OneSignal:$oneSignalVersion")
     }
