@@ -79,7 +79,6 @@ class OneSignalCapacitorPlugin : Plugin(),
         Logging.error(LOCATION_CALL_FAILED, throwable)
     }
 
-
     private val permissionObserver = object : IPermissionObserver {
         override fun onNotificationPermissionChange(permission: Boolean) {
             val ret = JSObject()
@@ -128,8 +127,10 @@ class OneSignalCapacitorPlugin : Plugin(),
             OneSignal.Notifications.removeClickListener(this)
             OneSignal.User.pushSubscription.removeObserver(pushSubscriptionObserver)
             OneSignal.User.removeObserver(userStateObserver)
-            OneSignal.InAppMessages.removeLifecycleListener(this)
-            OneSignal.InAppMessages.removeClickListener(this)
+            if (inAppMessagesAvailable) {
+                OneSignal.InAppMessages.removeLifecycleListener(this)
+                OneSignal.InAppMessages.removeClickListener(this)
+            }
         }
         notificationWillDisplayCache.clear()
         preventDefaultCache.clear()
