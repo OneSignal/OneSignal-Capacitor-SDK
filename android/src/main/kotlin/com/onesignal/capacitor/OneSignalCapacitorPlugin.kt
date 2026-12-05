@@ -49,7 +49,8 @@ class OneSignalCapacitorPlugin : Plugin(),
         private const val LOCATION_CALL_FAILED =
             "OneSignal.Location call failed. The location module may not be included in this build."
         private const val IN_APP_MESSAGES_CALL_FAILED =
-            "OneSignal.InAppMessages call failed. The in-app-messages module may not be included in this build."
+            "OneSignal.InAppMessages call failed. The in-app-messages module may be excluded " +
+                "(ONESIGNAL_DISABLE_IN_APP_MESSAGES), or OneSignal may not be initialized."
     }
 
     private val notificationWillDisplayCache = mutableMapOf<String, INotificationWillDisplayEvent>()
@@ -158,9 +159,12 @@ class OneSignalCapacitorPlugin : Plugin(),
         OneSignal.Notifications.addClickListener(this)
         OneSignal.User.pushSubscription.addObserver(pushSubscriptionObserver)
         OneSignal.User.addObserver(userStateObserver)
-        withInAppMessages(Unit) {
+        // Debug, not error: apps that exclude the module hit this on every launch by design.
+        try {
             OneSignal.InAppMessages.addLifecycleListener(this)
             OneSignal.InAppMessages.addClickListener(this)
+        } catch (t: Throwable) {
+            Logging.debug("OneSignal in-app message listeners unavailable, the module may be excluded: ${t.message}")
         }
 
         call.resolve()
