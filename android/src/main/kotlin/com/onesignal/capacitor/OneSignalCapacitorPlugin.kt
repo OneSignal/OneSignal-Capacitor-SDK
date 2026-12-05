@@ -628,7 +628,8 @@ class OneSignalCapacitorPlugin : Plugin(),
     @PluginMethod
     fun isPaused(call: PluginCall) {
         val ret = JSObject()
-        ret.put("paused", !warnIfExcluded() && OneSignal.InAppMessages.paused)
+        // Excluded module means no in-app messages can show, matching the iOS SDK stub.
+        ret.put("paused", warnIfExcluded() || OneSignal.InAppMessages.paused)
         call.resolve(ret)
     }
 

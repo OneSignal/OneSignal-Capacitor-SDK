@@ -462,8 +462,7 @@ public class OneSignalCapacitorPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func isPaused(_ call: CAPPluginCall) {
-        // The SDK stub reports paused when the module is missing; the app never paused it.
-        call.resolve(["paused": Self.inAppMessagesAvailable && OneSignal.InAppMessages.paused])
+        call.resolve(["paused": OneSignal.InAppMessages.paused])
     }
 
     // MARK: - Session / Outcomes
