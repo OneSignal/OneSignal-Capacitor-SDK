@@ -1,6 +1,6 @@
 import type { OneSignalInAppMessagesAPI } from './api';
 import type { OneSignalCapacitorPlugin } from './definitions';
-import { hasMissingEntries, hasMissingItems, processFunctionList, removeListener } from './helpers';
+import { hasMissingEntries, hasMissingItems, invokeListeners, removeListener } from './helpers';
 import type {
   InAppMessageClickEvent,
   InAppMessageDidDismissEvent,
@@ -44,7 +44,7 @@ export default class InAppMessages implements OneSignalInAppMessagesAPI {
       if (!this._hasRegisteredClickListener) {
         this._hasRegisteredClickListener = true;
         void this._plugin.addListener('inAppMessageClick', (json: InAppMessageClickEvent) => {
-          processFunctionList(this._inAppMessageClickListeners, json);
+          invokeListeners(this._inAppMessageClickListeners, json);
         });
       }
     } else if (event === 'willDisplay') {
@@ -56,7 +56,7 @@ export default class InAppMessages implements OneSignalInAppMessagesAPI {
         void this._plugin.addListener(
           'inAppMessageWillDisplay',
           (event: InAppMessageWillDisplayEvent) => {
-            processFunctionList(this._willDisplayInAppMessageListeners, event);
+            invokeListeners(this._willDisplayInAppMessageListeners, event);
           },
         );
       }
@@ -69,7 +69,7 @@ export default class InAppMessages implements OneSignalInAppMessagesAPI {
         void this._plugin.addListener(
           'inAppMessageDidDisplay',
           (event: InAppMessageDidDisplayEvent) => {
-            processFunctionList(this._didDisplayInAppMessageListeners, event);
+            invokeListeners(this._didDisplayInAppMessageListeners, event);
           },
         );
       }
@@ -82,7 +82,7 @@ export default class InAppMessages implements OneSignalInAppMessagesAPI {
         void this._plugin.addListener(
           'inAppMessageWillDismiss',
           (event: InAppMessageWillDismissEvent) => {
-            processFunctionList(this._willDismissInAppMessageListeners, event);
+            invokeListeners(this._willDismissInAppMessageListeners, event);
           },
         );
       }
@@ -95,7 +95,7 @@ export default class InAppMessages implements OneSignalInAppMessagesAPI {
         void this._plugin.addListener(
           'inAppMessageDidDismiss',
           (event: InAppMessageDidDismissEvent) => {
-            processFunctionList(this._didDismissInAppMessageListeners, event);
+            invokeListeners(this._didDismissInAppMessageListeners, event);
           },
         );
       }

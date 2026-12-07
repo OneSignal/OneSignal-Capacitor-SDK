@@ -2,7 +2,7 @@ import type { PluginListenerHandle } from '@capacitor/core';
 
 import type { OneSignalNotificationsAPI } from './api';
 import type { OneSignalCapacitorPlugin } from './definitions';
-import { processFunctionList, removeListener } from './helpers';
+import { invokeListeners, removeListener } from './helpers';
 import { NotificationWillDisplayEvent } from './NotificationReceivedEvent';
 import { OSNotification, type ReceivedEvent } from './OSNotification';
 import type {
@@ -117,7 +117,7 @@ export default class Notifications implements OneSignalNotificationsAPI {
           'notificationClick',
           (json: ReceivedNotificationClickEvent) => {
             if (this._notificationClickedListeners.length === 0) return;
-            processFunctionList(this._notificationClickedListeners, {
+            invokeListeners(this._notificationClickedListeners, {
               ...json,
               notification: new OSNotification(json.notification),
             });
@@ -134,7 +134,7 @@ export default class Notifications implements OneSignalNotificationsAPI {
           'notificationForegroundWillDisplay',
           (notification: OSNotification) => {
             try {
-              processFunctionList(
+              invokeListeners(
                 this._notificationWillDisplayListeners,
                 new NotificationWillDisplayEvent(notification),
               );
@@ -152,7 +152,7 @@ export default class Notifications implements OneSignalNotificationsAPI {
       if (!this._hasRegisteredPermissionListener) {
         this._hasRegisteredPermissionListener = true;
         void this._plugin.addListener('permissionChange', (state: { permission: boolean }) => {
-          processFunctionList(this._permissionObserverList, state.permission);
+          invokeListeners(this._permissionObserverList, state.permission);
         });
       }
     }

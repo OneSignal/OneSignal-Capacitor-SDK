@@ -48,12 +48,12 @@ export function removeListener<T>(
  * remove itself without skipping the next one, and isolates throws so one
  * failing listener does not stop the rest.
  */
-export function processFunctionList<T>(array: ((event: T) => void)[], param: T): void {
+export function invokeListeners<T>(array: ((event: T) => void)[], param: T): void {
   for (const listener of array.slice()) {
     try {
       listener(param);
     } catch (error) {
-      console.error('[OneSignal] Event listener threw an error:', error);
+      console.error('[OneSignal] Error in event listener:', error);
     }
   }
 }

@@ -5,7 +5,7 @@ import {
   isMissing,
   hasMissingEntries,
   hasMissingItems,
-  processFunctionList,
+  invokeListeners,
   removeListener,
 } from './helpers';
 import PushSubscription from './PushSubscriptionNamespace';
@@ -186,7 +186,7 @@ export default class User implements OneSignalUserAPI {
     if (!this._hasRegisteredChangeListener) {
       this._hasRegisteredChangeListener = true;
       void this._plugin.addListener('userStateChange', (state: UserChangedState) => {
-        processFunctionList(this._userStateObserverList, state);
+        invokeListeners(this._userStateObserverList, state);
       });
     }
   }

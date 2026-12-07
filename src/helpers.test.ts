@@ -4,7 +4,7 @@ import {
   isMissing,
   hasMissingEntries,
   hasMissingItems,
-  processFunctionList,
+  invokeListeners,
   removeListener,
 } from './helpers';
 
@@ -62,7 +62,7 @@ describe('hasMissingItems', () => {
   });
 });
 
-describe('processFunctionList', () => {
+describe('invokeListeners', () => {
   test('calls every listener when one removes itself during dispatch', () => {
     const calls: string[] = [];
     const listeners: ((event: number) => void)[] = [];
@@ -76,7 +76,7 @@ describe('processFunctionList', () => {
       () => calls.push('c'),
     );
 
-    processFunctionList(listeners, 1);
+    invokeListeners(listeners, 1);
 
     expect(calls).toEqual(['a', 'b', 'c']);
     expect(listeners).toHaveLength(2);
@@ -87,7 +87,7 @@ describe('processFunctionList', () => {
     const thrown = new Error('boom');
     const after = vi.fn();
 
-    processFunctionList(
+    invokeListeners(
       [
         () => {
           throw thrown;
