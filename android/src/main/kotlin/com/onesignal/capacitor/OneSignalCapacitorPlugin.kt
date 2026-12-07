@@ -29,6 +29,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -46,8 +47,37 @@ class OneSignalCapacitorPlugin : Plugin(),
         // provisional (3), and ephemeral (4) states do not apply here.
         private const val PERMISSION_DENIED = 1
         private const val PERMISSION_AUTHORIZED = 2
-        private const val LOCATION_CALL_FAILED =
-            "OneSignal.Location call failed. The location module may not be included in this build."
+
+        // The SDK loads its modules by these class names, so they are stable and kept by R8.
+        private fun moduleAvailable(className: String): Boolean = try {
+            Class.forName(className, false, OneSignalCapacitorPlugin::class.java.classLoader)
+            true
+        } catch (e: ClassNotFoundException) {
+            false
+        }
+
+        private val inAppMessagesAvailable: Boolean by lazy {
+            moduleAvailable("com.onesignal.inAppMessages.InAppMessagesModule")
+        }
+
+        private val locationAvailable: Boolean by lazy {
+            moduleAvailable("com.onesignal.location.LocationModule")
+        }
+
+        private val warnedExcludedModules = ConcurrentHashMap.newKeySet<String>()
+
+        // Warns once per module so apps polling a getter don't flood logcat.
+        private fun usable(available: Boolean, namespace: String, envFlag: String): Boolean {
+            if (!available && warnedExcludedModules.add(namespace)) {
+                Logging.warn("$namespace calls are ignored: the module is excluded from this build ($envFlag).")
+            }
+            return available
+        }
+
+        private fun inAppMessagesUsable() =
+            usable(inAppMessagesAvailable, "OneSignal.InAppMessages", "ONESIGNAL_DISABLE_IN_APP_MESSAGES")
+
+        private fun locationUsable() = usable(locationAvailable, "OneSignal.Location", "ONESIGNAL_DISABLE_LOCATION")
     }
 
     private val notificationWillDisplayCache = mutableMapOf<String, INotificationWillDisplayEvent>()
@@ -59,10 +89,6 @@ class OneSignalCapacitorPlugin : Plugin(),
     // pending permission dialog that resolves after the activity dies cannot
     // call into the dead Capacitor bridge.
     private val pluginScope = MainScope()
-
-    private fun logLocationCallFailed(throwable: Throwable) {
-        Logging.error(LOCATION_CALL_FAILED, throwable)
-    }
 
     private val permissionObserver = object : IPermissionObserver {
         override fun onNotificationPermissionChange(permission: Boolean) {
@@ -112,8 +138,10 @@ class OneSignalCapacitorPlugin : Plugin(),
             OneSignal.Notifications.removeClickListener(this)
             OneSignal.User.pushSubscription.removeObserver(pushSubscriptionObserver)
             OneSignal.User.removeObserver(userStateObserver)
-            OneSignal.InAppMessages.removeLifecycleListener(this)
-            OneSignal.InAppMessages.removeClickListener(this)
+            if (inAppMessagesAvailable) {
+                OneSignal.InAppMessages.removeLifecycleListener(this)
+                OneSignal.InAppMessages.removeClickListener(this)
+            }
         }
         notificationWillDisplayCache.clear()
         preventDefaultCache.clear()
@@ -147,8 +175,10 @@ class OneSignalCapacitorPlugin : Plugin(),
         OneSignal.Notifications.addClickListener(this)
         OneSignal.User.pushSubscription.addObserver(pushSubscriptionObserver)
         OneSignal.User.addObserver(userStateObserver)
-        OneSignal.InAppMessages.addLifecycleListener(this)
-        OneSignal.InAppMessages.addClickListener(this)
+        if (inAppMessagesAvailable) {
+            OneSignal.InAppMessages.addLifecycleListener(this)
+            OneSignal.InAppMessages.addClickListener(this)
+        }
 
         call.resolve()
     }
@@ -575,7 +605,7 @@ class OneSignalCapacitorPlugin : Plugin(),
         }
         val triggers = mutableMapOf<String, String>()
         triggersObj.keys().forEach { key -> triggersObj.getString(key)?.let { triggers[key] = it } }
-        OneSignal.InAppMessages.addTriggers(triggers)
+        if (inAppMessagesUsable()) OneSignal.InAppMessages.addTriggers(triggers)
         call.resolve()
     }
 
@@ -589,27 +619,28 @@ class OneSignalCapacitorPlugin : Plugin(),
         for (i in 0 until keysArr.length()) {
             keys.add(keysArr.getString(i))
         }
-        OneSignal.InAppMessages.removeTriggers(keys)
+        if (inAppMessagesUsable()) OneSignal.InAppMessages.removeTriggers(keys)
         call.resolve()
     }
 
     @PluginMethod
     fun clearTriggers(call: PluginCall) {
-        OneSignal.InAppMessages.clearTriggers()
+        if (inAppMessagesUsable()) OneSignal.InAppMessages.clearTriggers()
         call.resolve()
     }
 
     @PluginMethod
     fun setPaused(call: PluginCall) {
         val pause = call.getBoolean("pause") ?: false
-        OneSignal.InAppMessages.paused = pause
+        if (inAppMessagesUsable()) OneSignal.InAppMessages.paused = pause
         call.resolve()
     }
 
     @PluginMethod
     fun isPaused(call: PluginCall) {
         val ret = JSObject()
-        ret.put("paused", OneSignal.InAppMessages.paused)
+        // Excluded module means no in-app messages can show, matching the iOS SDK stub.
+        ret.put("paused", !inAppMessagesUsable() || OneSignal.InAppMessages.paused)
         call.resolve(ret)
     }
 
@@ -657,13 +688,18 @@ class OneSignalCapacitorPlugin : Plugin(),
 
     @PluginMethod
     fun requestLocationPermission(call: PluginCall) {
+        if (!locationUsable()) {
+            call.resolve()
+            return
+        }
         pluginScope.launch {
+            // Launched coroutines bypass Capacitor's error handling, so failures are caught here.
             try {
                 OneSignal.Location.requestPermission()
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
-                logLocationCallFailed(t)
+                Logging.error("OneSignal.Location.requestPermission failed.", t)
             }
             call.resolve()
         }
@@ -672,23 +708,14 @@ class OneSignalCapacitorPlugin : Plugin(),
     @PluginMethod
     fun setLocationShared(call: PluginCall) {
         val shared = call.getBoolean("shared") ?: false
-        try {
-            OneSignal.Location.isShared = shared
-        } catch (t: Throwable) {
-            logLocationCallFailed(t)
-        }
+        if (locationUsable()) OneSignal.Location.isShared = shared
         call.resolve()
     }
 
     @PluginMethod
     fun isLocationShared(call: PluginCall) {
         val ret = JSObject()
-        try {
-            ret.put("shared", OneSignal.Location.isShared)
-        } catch (t: Throwable) {
-            logLocationCallFailed(t)
-            ret.put("shared", false)
-        }
+        ret.put("shared", locationUsable() && OneSignal.Location.isShared)
         call.resolve(ret)
     }
 

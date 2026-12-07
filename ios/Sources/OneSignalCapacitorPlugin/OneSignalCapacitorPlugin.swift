@@ -78,6 +78,10 @@ public class OneSignalCapacitorPlugin: CAPPlugin, CAPBridgedPlugin {
     // ref to the plugin lets deinit run and clean up the proxy registration.
     private var listenerProxy: OneSignalListenerProxy?
 
+    // OneSignalFramework looks up this class name to find the module. Without it,
+    // every OneSignal.InAppMessages access logs a "not found" warning.
+    private static let inAppMessagesAvailable = NSClassFromString("OneSignalInAppMessages") != nil
+
     deinit {
         // Only present after initialize() ran. Removes are idempotent on the
         // SDK side; we still gate to avoid touching an uninitialized SDK.
@@ -87,8 +91,10 @@ public class OneSignalCapacitorPlugin: CAPPlugin, CAPBridgedPlugin {
         OneSignal.Notifications.removeClickListener(listenerProxy)
         OneSignal.User.pushSubscription.removeObserver(listenerProxy)
         OneSignal.User.removeObserver(listenerProxy)
-        OneSignal.InAppMessages.removeLifecycleListener(listenerProxy)
-        OneSignal.InAppMessages.removeClickListener(listenerProxy)
+        if Self.inAppMessagesAvailable {
+            OneSignal.InAppMessages.removeLifecycleListener(listenerProxy)
+            OneSignal.InAppMessages.removeClickListener(listenerProxy)
+        }
     }
 
     // MARK: - Core
@@ -145,8 +151,10 @@ public class OneSignalCapacitorPlugin: CAPPlugin, CAPBridgedPlugin {
         OneSignal.Notifications.addClickListener(proxy)
         OneSignal.User.pushSubscription.addObserver(proxy)
         OneSignal.User.addObserver(proxy)
-        OneSignal.InAppMessages.addLifecycleListener(proxy)
-        OneSignal.InAppMessages.addClickListener(proxy)
+        if Self.inAppMessagesAvailable {
+            OneSignal.InAppMessages.addLifecycleListener(proxy)
+            OneSignal.InAppMessages.addClickListener(proxy)
+        }
 
         call.resolve()
     }
