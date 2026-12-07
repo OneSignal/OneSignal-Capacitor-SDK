@@ -44,16 +44,18 @@ New Capacitor 8 apps use SPM by default. To migrate an existing CocoaPods app:
 
 If your app does not use `OneSignal.Location` or `OneSignal.InAppMessages`, you can exclude those native OneSignal modules from iOS and Android builds.
 
-| Environment variable                | Excludes                  | Behavior when excluded                                                                       |
-| ----------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------- |
-| `ONESIGNAL_DISABLE_LOCATION`        | Location module           | `OneSignal.Location` calls are ignored and `isShared()` resolves `false` on Android.          |
-| `ONESIGNAL_DISABLE_IN_APP_MESSAGES` | In-app messages module    | `OneSignal.InAppMessages` calls are ignored, no in-app messages display, `getPaused()` resolves `true`. |
+| Environment variable                | Excludes               | Behavior when excluded                                                                                  |
+| ----------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| `ONESIGNAL_DISABLE_LOCATION`        | Location module        | `OneSignal.Location` calls are ignored and `isShared()` resolves `false` on Android.                    |
+| `ONESIGNAL_DISABLE_IN_APP_MESSAGES` | In-app messages module | `OneSignal.InAppMessages` calls are ignored, no in-app messages display, `getPaused()` resolves `true`. |
 
 Set the variable to `true` in the environment before resolving or building native dependencies. The value is case-insensitive, and `1` is also accepted. The variables can be combined.
 
 ```bash
 ONESIGNAL_DISABLE_LOCATION=true npx cap sync
 ```
+
+The examples below use `ONESIGNAL_DISABLE_LOCATION`. Use `ONESIGNAL_DISABLE_IN_APP_MESSAGES` the same way, or set both.
 
 For day-to-day native builds and runs, keep the same environment variable set so Capacitor, Swift Package Manager, and Gradle do not re-resolve with the module included:
 
