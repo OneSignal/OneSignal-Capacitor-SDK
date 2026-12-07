@@ -100,8 +100,8 @@ public class OneSignalCapacitorPlugin: CAPPlugin, CAPBridgedPlugin {
     // MARK: - Core
 
     @objc func initialize(_ call: CAPPluginCall) {
-        // Empty is rejected alongside nil: native rejects "" without falling back to the cached app
-        // id, and `initialized` below would latch, so a later initialize(realAppId) would no-op.
+        // Swift sees native's appId as non-optional, so nil cannot be forwarded, and native rejects
+        // "" without falling back to the cached app id. Neither may latch `initialized` below.
         guard let appId = call.getString("appId"), !appId.isEmpty else {
             call.reject("appId is required")
             return

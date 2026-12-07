@@ -83,6 +83,7 @@ class OneSignalCapacitorPlugin : Plugin(),
     private val notificationWillDisplayCache = mutableMapOf<String, INotificationWillDisplayEvent>()
     private val preventDefaultCache = mutableSetOf<String>()
     private var initialized = false
+    private var listenersAdded = false
 
     // Class-scoped scope so launched permission/location coroutines are tied
     // to the plugin instance lifetime. Cancelled in handleOnDestroy so a
@@ -151,14 +152,6 @@ class OneSignalCapacitorPlugin : Plugin(),
 
     @PluginMethod
     fun initialize(call: PluginCall) {
-        // Empty is rejected alongside null: native would start with it, and `initialized` below
-        // would latch, so a later initialize(realAppId) would no-op for the rest of the session.
-        val appId = call.getString("appId")
-        if (appId.isNullOrEmpty()) {
-            call.reject("appId is required")
-            return
-        }
-
         // initialize() is idempotent: JS may call it multiple times per
         // activity (effect re-runs, hot reload). Listeners are detached in
         // handleOnDestroy and the next plugin instance starts fresh.
@@ -166,20 +159,29 @@ class OneSignalCapacitorPlugin : Plugin(),
             call.resolve()
             return
         }
-        initialized = true
 
         OneSignalWrapper.sdkType = "capacitor"
         OneSignalWrapper.sdkVersion = "010204"
+        val appId = call.getString("appId")
         OneSignal.initWithContext(context, appId)
 
-        OneSignal.Notifications.addPermissionObserver(permissionObserver)
-        OneSignal.Notifications.addForegroundLifecycleListener(this)
-        OneSignal.Notifications.addClickListener(this)
-        OneSignal.User.pushSubscription.addObserver(pushSubscriptionObserver)
-        OneSignal.User.addObserver(userStateObserver)
-        if (inAppMessagesAvailable) {
-            OneSignal.InAppMessages.addLifecycleListener(this)
-            OneSignal.InAppMessages.addClickListener(this)
+        // Latch only once an app id is present, so an init without one does not turn a later
+        // init with a real app id into the no-op above.
+        if (!appId.isNullOrEmpty()) {
+            initialized = true
+        }
+
+        if (!listenersAdded) {
+            listenersAdded = true
+            OneSignal.Notifications.addPermissionObserver(permissionObserver)
+            OneSignal.Notifications.addForegroundLifecycleListener(this)
+            OneSignal.Notifications.addClickListener(this)
+            OneSignal.User.pushSubscription.addObserver(pushSubscriptionObserver)
+            OneSignal.User.addObserver(userStateObserver)
+            if (inAppMessagesAvailable) {
+                OneSignal.InAppMessages.addLifecycleListener(this)
+                OneSignal.InAppMessages.addClickListener(this)
+            }
         }
 
         call.resolve()
@@ -197,12 +199,7 @@ class OneSignalCapacitorPlugin : Plugin(),
 
     @PluginMethod
     fun login(call: PluginCall) {
-        val externalId = call.getString("externalId")
-        if (externalId == null) {
-            call.reject("externalId is required")
-            return
-        }
-        OneSignal.login(externalId)
+        OneSignal.login(call.getString("externalId"))
         call.resolve()
     }
 
