@@ -7,6 +7,7 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.onesignal.OneSignal
 import com.onesignal.common.OneSignalWrapper
+import com.onesignal.debug.internal.logging.Logging
 import com.onesignal.inAppMessages.IInAppMessageClickEvent
 import com.onesignal.inAppMessages.IInAppMessageClickListener
 import com.onesignal.inAppMessages.IInAppMessageDidDismissEvent
@@ -28,6 +29,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -61,6 +63,21 @@ class OneSignalCapacitorPlugin : Plugin(),
         private val locationAvailable: Boolean by lazy {
             moduleAvailable("com.onesignal.location.LocationModule")
         }
+
+        private val warnedExcludedModules = ConcurrentHashMap.newKeySet<String>()
+
+        // Warns once per module so apps polling a getter don't flood logcat.
+        private fun usable(available: Boolean, namespace: String, envFlag: String): Boolean {
+            if (!available && warnedExcludedModules.add(namespace)) {
+                Logging.warn("$namespace calls are ignored: the module is excluded from this build ($envFlag).")
+            }
+            return available
+        }
+
+        private fun inAppMessagesUsable() =
+            usable(inAppMessagesAvailable, "OneSignal.InAppMessages", "ONESIGNAL_DISABLE_IN_APP_MESSAGES")
+
+        private fun locationUsable() = usable(locationAvailable, "OneSignal.Location", "ONESIGNAL_DISABLE_LOCATION")
     }
 
     private val notificationWillDisplayCache = mutableMapOf<String, INotificationWillDisplayEvent>()
@@ -588,7 +605,7 @@ class OneSignalCapacitorPlugin : Plugin(),
         }
         val triggers = mutableMapOf<String, String>()
         triggersObj.keys().forEach { key -> triggersObj.getString(key)?.let { triggers[key] = it } }
-        if (inAppMessagesAvailable) OneSignal.InAppMessages.addTriggers(triggers)
+        if (inAppMessagesUsable()) OneSignal.InAppMessages.addTriggers(triggers)
         call.resolve()
     }
 
@@ -602,20 +619,20 @@ class OneSignalCapacitorPlugin : Plugin(),
         for (i in 0 until keysArr.length()) {
             keys.add(keysArr.getString(i))
         }
-        if (inAppMessagesAvailable) OneSignal.InAppMessages.removeTriggers(keys)
+        if (inAppMessagesUsable()) OneSignal.InAppMessages.removeTriggers(keys)
         call.resolve()
     }
 
     @PluginMethod
     fun clearTriggers(call: PluginCall) {
-        if (inAppMessagesAvailable) OneSignal.InAppMessages.clearTriggers()
+        if (inAppMessagesUsable()) OneSignal.InAppMessages.clearTriggers()
         call.resolve()
     }
 
     @PluginMethod
     fun setPaused(call: PluginCall) {
         val pause = call.getBoolean("pause") ?: false
-        if (inAppMessagesAvailable) OneSignal.InAppMessages.paused = pause
+        if (inAppMessagesUsable()) OneSignal.InAppMessages.paused = pause
         call.resolve()
     }
 
@@ -623,7 +640,7 @@ class OneSignalCapacitorPlugin : Plugin(),
     fun isPaused(call: PluginCall) {
         val ret = JSObject()
         // Excluded module means no in-app messages can show, matching the iOS SDK stub.
-        ret.put("paused", !inAppMessagesAvailable || OneSignal.InAppMessages.paused)
+        ret.put("paused", !inAppMessagesUsable() || OneSignal.InAppMessages.paused)
         call.resolve(ret)
     }
 
@@ -671,7 +688,7 @@ class OneSignalCapacitorPlugin : Plugin(),
 
     @PluginMethod
     fun requestLocationPermission(call: PluginCall) {
-        if (!locationAvailable) {
+        if (!locationUsable()) {
             call.resolve()
             return
         }
@@ -691,14 +708,14 @@ class OneSignalCapacitorPlugin : Plugin(),
     @PluginMethod
     fun setLocationShared(call: PluginCall) {
         val shared = call.getBoolean("shared") ?: false
-        if (locationAvailable) OneSignal.Location.isShared = shared
+        if (locationUsable()) OneSignal.Location.isShared = shared
         call.resolve()
     }
 
     @PluginMethod
     fun isLocationShared(call: PluginCall) {
         val ret = JSObject()
-        ret.put("shared", locationAvailable && OneSignal.Location.isShared)
+        ret.put("shared", locationUsable() && OneSignal.Location.isShared)
         call.resolve(ret)
     }
 
