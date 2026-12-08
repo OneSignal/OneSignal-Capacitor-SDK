@@ -165,14 +165,13 @@ class OneSignalCapacitorPlugin : Plugin(),
         val appId = call.getString("appId")
         OneSignal.initWithContext(context, appId)
 
-        // Latch only once an app id is present, so an init without one does not turn a later
-        // init with a real app id into the no-op above.
+        // Latch only with a real id. A null or empty id can still resolve from the cache, but latching
+        // would no-op a later real-id init. Re-runs call native again, which ignores them.
         if (!appId.isNullOrEmpty()) {
             initialized = true
         }
 
         if (!listenersAdded) {
-            listenersAdded = true
             OneSignal.Notifications.addPermissionObserver(permissionObserver)
             OneSignal.Notifications.addForegroundLifecycleListener(this)
             OneSignal.Notifications.addClickListener(this)
@@ -182,6 +181,8 @@ class OneSignalCapacitorPlugin : Plugin(),
                 OneSignal.InAppMessages.addLifecycleListener(this)
                 OneSignal.InAppMessages.addClickListener(this)
             }
+            // Set last: a throw on the first access leaves nothing added, so the next init retries.
+            listenersAdded = true
         }
 
         call.resolve()
