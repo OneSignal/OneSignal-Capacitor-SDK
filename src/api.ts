@@ -286,11 +286,11 @@ export interface OneSignalAPI {
   /** iOS live activity controls. */
   LiveActivities: OneSignalLiveActivitiesAPI;
 
-  /** Initialize the SDK with your OneSignal app ID. Call during app startup. Rejects on iOS if `appId` is null or empty. */
-  initialize(appId: string | null): Promise<void>;
+  /** Initialize the SDK with your OneSignal app ID. Call during app startup. Rejects on iOS if `appId` is missing or empty. */
+  initialize(appId: string): Promise<void>;
 
-  /** Log in to OneSignal as the user identified by `externalId`, switching the user context. Rejects on iOS if `externalId` is null. */
-  login(externalId: string | null): Promise<void>;
+  /** Log in to OneSignal as the user identified by `externalId`, switching the user context. Rejects on iOS if `externalId` is missing. */
+  login(externalId: string): Promise<void>;
 
   /** Log out the current user. The SDK will reference a new device-scoped user. */
   logout(): Promise<void>;
