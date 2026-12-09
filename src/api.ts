@@ -236,7 +236,7 @@ export interface OneSignalLiveActivitiesAPI {
 
   /**
    * Stop OneSignal updates for a live activity on this device. Does not end or dismiss the
-   * activity. Only applies to iOS.
+   * activity; end it with the Update Live Activity API (`event: "end"`). Only applies to iOS.
    */
   exit(
     activityId: string,
