@@ -451,9 +451,7 @@ Live activity controls exposed via `OneSignal.LiveActivities`. iOS only unless n
 
 Construct a type with a set of properties K of type T
 
-<code>{
- [P in K]: T;
- }</code>
+<code>{ [P in K]: T; }</code>
 
 
 #### OSNotificationPermission
