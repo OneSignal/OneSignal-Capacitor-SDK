@@ -235,8 +235,8 @@ export interface OneSignalLiveActivitiesAPI {
   ): void;
 
   /**
-   * Disassociate a live activity ID.
-   * @deprecated Currently unsupported on the native side.
+   * Stop OneSignal updates for a live activity on this device. Does not end or dismiss the
+   * activity. Only applies to iOS.
    */
   exit(
     activityId: string,

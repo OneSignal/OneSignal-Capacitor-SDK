@@ -34,12 +34,12 @@ export default class LiveActivities implements OneSignalLiveActivitiesAPI {
   }
 
   /**
-   * Exit a live activity
+   * Stop OneSignal updates for a live activity on this device. Does not end or dismiss the
+   * activity; end it with the Update Live Activity API (`event: "end"`). Only applies to iOS.
    * @param  {string} activityId
    * @param  {Function} onSuccess
    * @param  {Function} onFailure
    * @returns void
-   * @deprecated Currently unsupported, avoid using this method.
    */
   exit(
     activityId: string,
