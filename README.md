@@ -30,6 +30,16 @@ bunx cap sync
 npx cap sync
 ```
 
+### iOS: Swift Package Manager recommended
+
+CocoaPods trunk became read-only on December 2, 2026, so new OneSignal iOS SDK versions are published only through Swift Package Manager. CocoaPods installs still work but stay on OneSignal iOS SDK 5.8.1 and will not receive iOS fixes or features.
+
+New Capacitor 8 apps use SPM by default. To migrate an existing CocoaPods app:
+
+1. Run `npx cap spm-migration-assistant` from your app root, then follow the [Capacitor SPM guide](https://capacitorjs.com/docs/ios/spm).
+2. The assistant removes the `Podfile`. If you added a Notification Service Extension or Live Activity widget, add the `https://github.com/OneSignal/OneSignal-XCFramework` package to that target in Xcode: `OneSignalExtension` for the extension and `OneSignalFramework` for the widget.
+3. Run `npx cap sync ios`.
+
 ## Disabling OneSignal Location
 
 If your app does not use `OneSignal.Location`, you can exclude the native OneSignal location module from iOS and Android builds.
@@ -435,7 +445,9 @@ Live activity controls exposed via `OneSignal.LiveActivities`. iOS only unless n
 
 Construct a type with a set of properties K of type T
 
-<code>{ [P in K]: T; }</code>
+<code>{
+ [P in K]: T;
+ }</code>
 
 
 #### OSNotificationPermission

@@ -5,6 +5,8 @@ export default defineConfig({
     '*': 'vp check --fix',
   },
   fmt: {
+    // docgen owns the API section, and formatting it strips the JSDoc asterisks.
+    ignorePatterns: ['README.md'],
     singleQuote: true,
     sortImports: {
       enabled: true,
