@@ -40,7 +40,7 @@ describe('OneSignalPlugin', () => {
   });
 
   test('should forward a null appId to the native bridge', async () => {
-    await plugin.initialize(null as unknown as string);
+    await plugin.initialize(null);
 
     expect(mockPlugin.initialize).toHaveBeenCalledWith({ appId: null });
   });
@@ -59,7 +59,7 @@ describe('OneSignalPlugin', () => {
   });
 
   test('should forward a null externalId to the native bridge', async () => {
-    await plugin.login(null as unknown as string);
+    await plugin.login(null);
 
     expect(mockPlugin.login).toHaveBeenCalledWith({ externalId: null });
   });

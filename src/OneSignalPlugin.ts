@@ -37,19 +37,19 @@ export class OneSignalPlugin implements OneSignalAPI {
 
   /**
    * Initializes the OneSignal SDK. This should be called during startup of the application.
-   * @param  {string} appId
+   * @param  {string | null} appId
    * @returns Promise<void>
    */
-  initialize(appId: string): Promise<void> {
+  initialize(appId: string | null): Promise<void> {
     return this._plugin.initialize({ appId });
   }
 
   /**
    * Login to OneSignal under the user identified by the [externalId] provided. The act of logging a user into the OneSignal SDK will switch the [user] context to that specific user.
-   * @param  {string} externalId
+   * @param  {string | null} externalId
    * @returns Promise<void>
    */
-  login(externalId: string): Promise<void> {
+  login(externalId: string | null): Promise<void> {
     return this._plugin.login({ externalId });
   }
 
