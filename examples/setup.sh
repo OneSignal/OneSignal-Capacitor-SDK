@@ -74,7 +74,7 @@ vp run build
 # inputs are unchanged. Hash sources (not `dist/`) since bundlers emit
 # content-hashed chunk names that can drift between identical builds.
 SYNC_STAMP="$ORIGINAL_DIR/.cap-sync.stamp"
-SYNC_HASH=$(find "$ORIGINAL_DIR/src" "$ORIGINAL_DIR/index.html" \
+SYNC_HASH=$(find "$ORIGINAL_DIR/src/" "$ORIGINAL_DIR/index.html" \
                  "$ORIGINAL_DIR/capacitor.config.ts" "$ORIGINAL_DIR/vite.config.ts" \
                  "$ORIGINAL_DIR/package.json" "$ORIGINAL_DIR/bun.lock" \
                  "$ORIGINAL_DIR/ios/App" \
