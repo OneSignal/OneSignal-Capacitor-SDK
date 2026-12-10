@@ -36,7 +36,7 @@ jobs:
         include:
           - { name: FID on, demo-dir: examples/demo, fid: 'on', artifact: demo-apk }
           - { name: FID off, demo-dir: examples/demo, fid: 'off', artifact: demo-apk-fid-off }
-    steps:
+    steps: &build-android-steps
       - name: Checkout
         uses: actions/checkout@v6
 
@@ -92,7 +92,7 @@ jobs:
       matrix:
         include:
           - { name: default, demo-dir: examples/demo, artifact: demo-ipa }
-    steps:
+    steps: &build-ios-steps
       - name: Checkout
         uses: actions/checkout@v6
 
@@ -166,6 +166,33 @@ jobs:
           retention-days: 1
           compression-level: 0
 
+  # Separate from the matrices above so a Cap 9 failure doesn't cancel or skip the main suite.
+  build-android-cap9:
+    name: build-android (${{ matrix.name }})
+    if: >-
+      github.event_name == 'push' ||
+      github.event.inputs.platform == 'android' ||
+      github.event.inputs.platform == 'both'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { name: Cap 9, demo-dir: examples/demo-cap9, fid: 'on', artifact: demo-apk-cap9 }
+    steps: *build-android-steps
+
+  build-ios-cap9:
+    name: build-ios (${{ matrix.name }})
+    if: >-
+      github.event_name == 'push' ||
+      github.event.inputs.platform == 'ios' ||
+      github.event.inputs.platform == 'both'
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        include:
+          - { name: Cap 9, demo-dir: examples/demo-cap9, artifact: demo-ipa-cap9 }
+    steps: *build-ios-steps
+
   e2e-android:
     needs: build-android
     uses: OneSignal/sdk-shared/.github/workflows/appium-e2e.yml@main
@@ -189,3 +216,30 @@ jobs:
       app-filename: App.ipa
       sdk-type: capacitor
       build-name: capacitor-ios-${{ github.ref_name }}-${{ github.run_number }}
+
+  e2e-android-cap9:
+    needs: build-android-cap9
+    uses: OneSignal/sdk-shared/.github/workflows/appium-e2e.yml@main
+    secrets: inherit
+    with:
+      platform: android
+      app-artifact: demo-apk-cap9
+      app-filename: app-arm64-v8a-debug.apk
+      sdk-type: capacitor
+      bundle-id: com.onesignal.sdkdemo
+      build-name: capacitor-android-${{ github.ref_name }}-${{ github.run_number }}
+      variant: cap9
+      specs: 02_push
+
+  e2e-ios-cap9:
+    needs: build-ios-cap9
+    uses: OneSignal/sdk-shared/.github/workflows/appium-e2e.yml@main
+    secrets: inherit
+    with:
+      platform: ios
+      app-artifact: demo-ipa-cap9
+      app-filename: App.ipa
+      sdk-type: capacitor
+      build-name: capacitor-ios-${{ github.ref_name }}-${{ github.run_number }}
+      variant: cap9
+      specs: 02_push
