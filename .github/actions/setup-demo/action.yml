@@ -8,7 +8,7 @@ inputs:
     description: 'OneSignal API Key for the demo .env'
     required: true
   demo-dir:
-    description: 'Demo app directory'
+    description: 'Demo app directory; must be a direct child of examples/ (setup.sh resolves the SDK root as ../..)'
     required: false
     default: 'examples/demo'
 runs:
@@ -24,7 +24,7 @@ runs:
       uses: actions/cache@v5
       with:
         path: ${{ inputs.demo-dir }}/node_modules
-        key: vp-${{ inputs.demo-dir }}-${{ runner.os }}-${{ hashFiles(format('{0}/bun.lock', inputs.demo-dir)) }}
+        key: vp-${{ inputs.demo-dir }}-${{ runner.os }}-${{ hashFiles(format('{0}/package.json', inputs.demo-dir)) }}
         restore-keys: vp-${{ inputs.demo-dir }}-${{ runner.os }}-
 
     # Must precede `vp run setup`: the demo's setup.sh runs `vp run build`,
