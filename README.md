@@ -1,6 +1,10 @@
-# <a href="https://onesignal.com"><img src="https://raw.githubusercontent.com/OneSignal/sdk-shared/main/assets/onesignal_logo_icon.png" alt="OneSignal" height="32" align="absmiddle"></a> OneSignal Capacitor SDK
+<p align="center">
+  <a href="https://onesignal.com"><img src="https://raw.githubusercontent.com/OneSignal/sdk-shared/main/assets/onesignal_logo_icon.png" alt="OneSignal" width="80"></a>
+</p>
 
-The pure [Capacitor](https://capacitorjs.com/) plugin for [OneSignal](https://onesignal.com/), providing push notifications, in-app messaging, live activities, and more.
+<h1 align="center">OneSignal Capacitor SDK</h1>
+
+<p align="center">The pure <a href="https://capacitorjs.com/">Capacitor</a> plugin for <a href="https://onesignal.com/">OneSignal</a>: push notifications, in-app messaging, live activities, and more.</p>
 
 ## Install
 
