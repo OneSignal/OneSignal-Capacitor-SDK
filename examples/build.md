@@ -116,7 +116,7 @@ State lives in a single `useOneSignal()` hook (`src/hooks/useOneSignal.ts`) call
 
 ### SDK init
 
-Module-scoped `initOneSignal()` runs at import time of `useOneSignal.ts` -- before any React render. It restores cached consent flags from `PreferencesService` BEFORE `OneSignal.initialize(...)`, then restores IAM paused / location shared AFTER initialize, then calls `OneSignal.login(storedExternalUserId)` if a cached external id exists. The inner hook `load()` only reads SDK state once the bridge is ready (`isReady`).
+Module-scoped `initOneSignal()` runs at import time of `useOneSignal.ts` -- before any React render. It restores cached consent flags from `PreferencesService` BEFORE `OneSignal.initialize(...)`, then restores IAM paused / location shared AFTER initialize, then calls `OneSignal.login(storedExternalUserId, cachedJwt)` if a cached external id exists (jwt omitted when none is cached). The inner hook `load()` only reads SDK state once the bridge is ready (`isReady`).
 
 ```ts
 OneSignal.Debug.setLogLevel(LogLevel.Verbose);
@@ -129,7 +129,9 @@ OneSignal.InAppMessages.setPaused(preferences.getIamPaused());
 OneSignal.Location.setShared(preferences.getLocationShared());
 
 const storedExternalUserId = preferences.getExternalUserId();
-if (storedExternalUserId) void OneSignal.login(storedExternalUserId);
+if (storedExternalUserId) {
+  void OneSignal.login(storedExternalUserId, preferences.getJwt() ?? undefined);
+}
 ```
 
 ### Stale-result protection
@@ -142,7 +144,7 @@ if (storedExternalUserId) void OneSignal.login(storedExternalUserId);
 
 ### Preferences
 
-`PreferencesService` (singleton, `src/services/PreferencesService.ts`) wraps `localStorage` for consent, IAM paused, location shared, external user id, and language. The language code is cached for display only; it is not re-sent at launch because the SDK keeps its own language across launches. App ID is read from `.env` (`VITE_ONESIGNAL_APP_ID`), not from preferences.
+`PreferencesService` (singleton, `src/services/PreferencesService.ts`) wraps `localStorage` for consent, IAM paused, location shared, external user id, JWT, and language. The JWT from Login and Update User JWT is cached for the signed user fetch (`GET /users/by/external_id/{id}` with `Authorization: Bearer`) and cleared on logout. The language code is cached for display only; it is not re-sent at launch because the SDK keeps its own language across launches. App ID is read from `.env` (`VITE_ONESIGNAL_APP_ID`), not from preferences.
 
 ### List merging
 
@@ -155,7 +157,6 @@ The demo reads these Vite env vars at build time:
 - `VITE_ONESIGNAL_APP_ID` -- optional. Falls back to `DEFAULT_APP_ID` (`src/config.ts`), the shared demo app.
 - `VITE_ONESIGNAL_API_KEY` -- REST auth for Live Activity update/end via `Authorization: Key ...`. `LiveActivitySection` is gated UI-wise when missing.
 - `VITE_ONESIGNAL_ANDROID_CHANNEL_ID` -- channel id used by the With Sound push payload on Android.
-- `VITE_SHOW_JWT` -- reserved for the JWT UI (`SHOW_JWT` in `src/config.ts`). Has no effect until the Capacitor SDK exposes the JWT APIs.
 
 ---
 
@@ -171,6 +172,7 @@ The demo reads these Vite env vars at build time:
 - Rows: External ID (copyable), Language.
 - Language is an `IonSelect` (`interface="popover"`, test id `user_language_dropdown`) with "Device Default" (code `''`) first, then the same language list as the Android/iOS demos. Selecting calls `OneSignal.User.setLanguage(code)`; the empty code resets the SDK to the device locale language. The selected value is right-aligned next to the arrow and the popover is capped at 320px (`.language-popover`).
 - Login and logout reset the picker to Device Default by clearing the cached value only. They don't call `setLanguage`, since `''` sends the device language and would overwrite the user's backend value.
+- The JWT UI always shows; this demo has no `SHOW_JWT` flag. Login takes an optional JWT (`OneSignal.login(externalId, jwt)`), Update User JWT calls `OneSignal.updateUserJwt(externalId, token)` and refetches the user, and a `userJwtInvalidated` listener registered at startup logs `JWT invalidated: {externalId}`.
 
 ### Push Section
 
@@ -196,8 +198,8 @@ The demo reads these Vite env vars at build time:
 
 - `HomeScreen` owns layout + `TooltipModal` only. Tooltip visibility is a single local `tooltipOpen` boolean; action dialog state never lives here or in the SDK context.
 - Sections render modals as siblings of `SectionCard`, with one local `useState` boolean per dialog (`open`, `addOpen`, `removeOpen`, ...). The section's button click sets the flag to `true`; the modal's `onSubmit` calls the SDK callback received via props, then closes the modal and (where applicable) calls `showSnackbar`.
-- Shared modal primitives live in `src/components/modals/` and render through a custom `ModalShell` (`src/components/ModalShell.tsx`) using a CSS backdrop + card pattern. The demo does NOT use `<IonModal>`. Single-field prompts share `SingleInputModal`; key/value prompts share `PairInputModal`; bulk add/remove use `MultiPairInputModal` and `MultiSelectRemoveModal`. Outcome/TrackEvent/CustomNotification/Tooltip modals also live here.
-- Login uses `SingleInputModal` inline in `UserSection.tsx`; there is no dedicated `LoginModal` component.
+- Shared modal primitives live in `src/components/modals/` and render through a custom `ModalShell` (`src/components/ModalShell.tsx`) using a CSS backdrop + card pattern. The demo does NOT use `<IonModal>`. Single-field prompts share `SingleInputModal`; key/value prompts share `PairInputModal`; bulk add/remove use `MultiPairInputModal` and `MultiSelectRemoveModal`. Outcome/TrackEvent/CustomNotification/Tooltip/UserJwt modals also live here.
+- Login and Update User JWT both use `UserJwtModal` (External User Id plus a multi-line JWT field) inline in `UserSection.tsx`.
 - Do not centralize action dialogs in a `DialogState` union on `HomeScreen` and do not lift dialog visibility into the SDK context.
 
 ### Secondary route
@@ -316,7 +318,7 @@ examples/
     │   └── splash-dark.png       # Splash screen (dark)
     ├── src/
     │   ├── main.tsx
-    │   ├── config.ts           # DEFAULT_APP_ID, SHOW_JWT
+    │   ├── config.ts           # DEFAULT_APP_ID
     │   ├── App.tsx             # IonApp + ToastProvider + IonReactRouter, StatusBar config
     │   ├── vite-env.d.ts
     │   ├── assets/
@@ -354,7 +356,8 @@ examples/
     │   │   │   ├── OutcomeModal.tsx
     │   │   │   ├── TrackEventModal.tsx
     │   │   │   ├── CustomNotificationModal.tsx
-    │   │   │   └── TooltipModal.tsx
+    │   │   │   ├── TooltipModal.tsx
+    │   │   │   └── UserJwtModal.tsx
     │   │   └── sections/
     │   │       ├── AppSection.tsx
     │   │       ├── UserSection.tsx
