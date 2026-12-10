@@ -148,10 +148,16 @@ else
   fi
 fi
 
+# Capacitor 9 replaced --live-reload/--host/--port with --url.
+CAP_MAJOR=$(node -p "require('@capacitor/cli/package.json').version.split('.')[0]")
+if (( CAP_MAJOR >= 9 )); then
+  LIVE_RELOAD_ARGS=(--url "http://localhost:$DEV_PORT")
+else
+  LIVE_RELOAD_ARGS=(--live-reload --host localhost --port "$DEV_PORT")
+fi
+
 # Sync runs inside cap (not skipped) so the live-reload server.url lands in
 # the native project's capacitor.config.json.
 npx cap run ios \
   --target "$udid" \
-  --live-reload \
-  --host localhost \
-  --port "$DEV_PORT"
+  "${LIVE_RELOAD_ARGS[@]}"
