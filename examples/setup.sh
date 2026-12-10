@@ -68,8 +68,6 @@ fi
 
 # ── Web bundle ───────────────────────────────────────────────────────────────
 info "Building web bundle (vite)..."
-# Same reasoning as the SDK build above: invoke `vp build` directly to skip
-# `vp run`'s task cache, which can be incompatible between vite-plus versions.
 vp run build
 
 # ── Capacitor sync cache ─────────────────────────────────────────────────────

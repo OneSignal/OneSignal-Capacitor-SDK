@@ -8,7 +8,7 @@
     "build": "cp ../demo/index.html . && vp build",
     "clean:android": "rm -rf android/app/build android/app/.cxx android/build",
     "clean:ios": "rm -rf ios/App/build ios/DerivedData ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm",
-    "dev": "vp dev --host --port 5173",
+    "dev": "cp ../demo/index.html . && vp dev --host --port 5173",
     "dev:android": "bash ../dev-android.sh",
     "dev:ios": "bash ../dev-ios.sh",
     "ios": "bash ../run-ios.sh",
