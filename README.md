@@ -4,7 +4,7 @@
 
 <h1 align="center">OneSignal Capacitor SDK</h1>
 
-<p align="center">The pure <a href="https://capacitorjs.com/">Capacitor</a> plugin for <a href="https://onesignal.com/">OneSignal</a>: push notifications, in-app messaging, live activities, and more.</p>
+<p align="center">Push notifications, in-app messages, and Live Activities for Capacitor apps.</p>
 
 ## Install
 
