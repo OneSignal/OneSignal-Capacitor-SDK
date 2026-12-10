@@ -15,6 +15,8 @@ public class OneSignalCapacitorPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "initialize", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "login", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "logout", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "updateUserJwt", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "addUserJwtInvalidatedListener", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setConsentRequired", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setConsentGiven", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setLogLevel", returnType: CAPPluginReturnPromise),
@@ -78,11 +80,18 @@ public class OneSignalCapacitorPlugin: CAPPlugin, CAPBridgedPlugin {
     // ref to the plugin lets deinit run and clean up the proxy registration.
     private var listenerProxy: OneSignalListenerProxy?
 
+    // The SDK holds JWT-invalidated listeners weakly, so this strong ref keeps it alive.
+    // Kept apart from listenerProxy because JS may subscribe before initialize().
+    private var jwtInvalidatedProxy: OneSignalListenerProxy?
+
     // OneSignalFramework looks up this class name to find the module. Without it,
     // every OneSignal.InAppMessages access logs a "not found" warning.
     private static let inAppMessagesAvailable = NSClassFromString("OneSignalInAppMessages") != nil
 
     deinit {
+        if let jwtInvalidatedProxy = jwtInvalidatedProxy {
+            OneSignal.removeUserJwtInvalidatedListener(jwtInvalidatedProxy)
+        }
         // Only present after initialize() ran. Removes are idempotent on the
         // SDK side; we still gate to avoid touching an uninitialized SDK.
         guard let listenerProxy = listenerProxy else { return }
@@ -166,7 +175,36 @@ public class OneSignalCapacitorPlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("externalId is required")
             return
         }
-        OneSignal.login(externalId)
+        if let jwt = call.getString("jwt"), !jwt.isEmpty {
+            OneSignal.login(externalId: externalId, token: jwt)
+        } else {
+            OneSignal.login(externalId)
+        }
+        call.resolve()
+    }
+
+    @objc func updateUserJwt(_ call: CAPPluginCall) {
+        // Native's parameters are non-optional in Swift, so a JS null can't be forwarded.
+        guard let externalId = call.getString("externalId"), !externalId.isEmpty,
+              let token = call.getString("token"), !token.isEmpty else {
+            OneSignalLog.onesignalLog(.LL_ERROR, message: "updateUserJwt: externalId and token must be non-empty")
+            call.resolve()
+            return
+        }
+        OneSignal.updateUserJwt(externalId: externalId, token: token)
+        call.resolve()
+    }
+
+    // Registered on the first JS listener rather than at initialize(): native replays any pending
+    // invalidation to a newly added listener, so nothing is lost before JS subscribes, and the
+    // bridge holds no events of its own.
+    @objc func addUserJwtInvalidatedListener(_ call: CAPPluginCall) {
+        if jwtInvalidatedProxy == nil {
+            let proxy = OneSignalListenerProxy()
+            proxy.owner = self
+            jwtInvalidatedProxy = proxy
+            OneSignal.addUserJwtInvalidatedListener(proxy)
+        }
         call.resolve()
     }
 
@@ -632,6 +670,10 @@ public class OneSignalCapacitorPlugin: CAPPlugin, CAPBridgedPlugin {
         notifyListeners("userStateChange", data: ["current": current])
     }
 
+    public func onUserJwtInvalidated(event: OSUserJwtInvalidatedEvent) {
+        notifyListeners("userJwtInvalidated", data: ["externalId": event.externalId])
+    }
+
     public func onWillDisplay(event: OSNotificationWillDisplayEvent) {
         // Match Cordova's default-display behavior: if no JS listener has
         // subscribed via Notifications.addEventListener('foregroundWillDisplay'),
@@ -729,9 +771,14 @@ final class OneSignalListenerProxy: NSObject,
     OSPushSubscriptionObserver,
     OSInAppMessageLifecycleListener,
     OSInAppMessageClickListener,
-    OSUserStateObserver {
+    OSUserStateObserver,
+    OSUserJwtInvalidatedListener {
 
     weak var owner: OneSignalCapacitorPlugin?
+
+    public func onUserJwtInvalidated(event: OSUserJwtInvalidatedEvent) {
+        owner?.onUserJwtInvalidated(event: event)
+    }
 
     public func onNotificationPermissionDidChange(_ permission: Bool) {
         owner?.onNotificationPermissionDidChange(permission)

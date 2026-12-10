@@ -11,6 +11,8 @@ export function createMockPlugin(): MockPlugin {
     initialize: vi.fn().mockResolvedValue(undefined),
     login: vi.fn().mockResolvedValue(undefined),
     logout: vi.fn().mockResolvedValue(undefined),
+    updateUserJwt: vi.fn().mockResolvedValue(undefined),
+    addUserJwtInvalidatedListener: vi.fn().mockResolvedValue(undefined),
     setConsentRequired: vi.fn().mockResolvedValue(undefined),
     setConsentGiven: vi.fn().mockResolvedValue(undefined),
     setLogLevel: vi.fn().mockResolvedValue(undefined),

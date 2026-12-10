@@ -6,8 +6,10 @@ import type { OSNotificationPermission } from './NotificationsNamespace';
 export interface OneSignalCapacitorPlugin extends Plugin {
   // Core
   initialize(options: { appId: string }): Promise<void>;
-  login(options: { externalId: string }): Promise<void>;
+  login(options: { externalId: string; jwt?: string }): Promise<void>;
   logout(): Promise<void>;
+  updateUserJwt(options: { externalId: string; token: string }): Promise<void>;
+  addUserJwtInvalidatedListener(): Promise<void>;
   setConsentRequired(options: { required: boolean }): Promise<void>;
   setConsentGiven(options: { granted: boolean }): Promise<void>;
 
