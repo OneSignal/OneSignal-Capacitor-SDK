@@ -25,7 +25,7 @@ concurrency:
 
 jobs:
   build-android:
-    name: build-android (FID ${{ matrix.fid }})
+    name: build-android (${{ matrix.name }})
     if: >-
       github.event_name == 'push' ||
       github.event.inputs.platform == 'android' ||
@@ -33,7 +33,9 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        fid: ['on', 'off']
+        include:
+          - { name: FID on, demo-dir: examples/demo, fid: 'on', artifact: demo-apk }
+          - { name: FID off, demo-dir: examples/demo, fid: 'off', artifact: demo-apk-fid-off }
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -47,6 +49,7 @@ jobs:
       - name: Set up demo
         uses: ./.github/actions/setup-demo
         with:
+          demo-dir: ${{ matrix.demo-dir }}
           onesignal-app-id: ${{ vars.APPIUM_ONESIGNAL_APP_ID }}
           onesignal-api-key: ${{ secrets.APPIUM_ONESIGNAL_API_KEY }}
 
@@ -55,10 +58,10 @@ jobs:
         with:
           google-services-json: ${{ secrets.APPIUM_GOOGLE_SERVICES_JSON }}
           enabled: ${{ matrix.fid == 'on' }}
-          path: examples/demo/android/app/google-services.json
+          path: ${{ matrix.demo-dir }}/android/app/google-services.json
 
       - name: Build debug APK
-        working-directory: examples/demo/android
+        working-directory: ${{ matrix.demo-dir }}/android
         # Use the debug variant: Capacitor only calls
         # WebView.setWebContentsDebuggingEnabled(true) when BuildConfig.DEBUG
         # is true, which Appium needs to enter the WEBVIEW context (CSS /
@@ -73,17 +76,22 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: demo-apk${{ matrix.fid == 'off' && '-fid-off' || '' }}
-          path: examples/demo/android/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.demo-dir }}/android/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
           retention-days: 1
           compression-level: 0
 
   build-ios:
+    name: build-ios (${{ matrix.name }})
     if: >-
       github.event_name == 'push' ||
       github.event.inputs.platform == 'ios' ||
       github.event.inputs.platform == 'both'
     runs-on: macos-latest
+    strategy:
+      matrix:
+        include:
+          - { name: default, demo-dir: examples/demo, artifact: demo-ipa }
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -91,15 +99,16 @@ jobs:
       - name: Set up demo
         uses: ./.github/actions/setup-demo
         with:
+          demo-dir: ${{ matrix.demo-dir }}
           onesignal-app-id: ${{ vars.APPIUM_ONESIGNAL_APP_ID }}
           onesignal-api-key: ${{ secrets.APPIUM_ONESIGNAL_API_KEY }}
 
       - name: Cache Xcode DerivedData
         uses: actions/cache@v5
         with:
-          path: examples/demo/ios/App/build
-          key: deriveddata-${{ runner.os }}-${{ hashFiles('examples/demo/ios/App/CapApp-SPM/Package.swift', 'examples/demo/ios/App/App.xcodeproj/project.pbxproj') }}
-          restore-keys: deriveddata-${{ runner.os }}-
+          path: ${{ matrix.demo-dir }}/ios/App/build
+          key: deriveddata-${{ matrix.demo-dir }}-${{ runner.os }}-${{ hashFiles(format('{0}/ios/App/CapApp-SPM/Package.swift', matrix.demo-dir), format('{0}/ios/App/App.xcodeproj/project.pbxproj', matrix.demo-dir)) }}
+          restore-keys: deriveddata-${{ matrix.demo-dir }}-${{ runner.os }}-
 
       - name: Set up iOS codesigning
         uses: OneSignal/sdk-shared/.github/actions/setup-ios-demo-codesigning@main
@@ -111,7 +120,7 @@ jobs:
           asc-private-key: ${{ secrets.APPIUM_APP_STORE_CONNECT_PRIVATE_KEY }}
 
       - name: Build signed IPA
-        working-directory: examples/demo/ios/App
+        working-directory: ${{ matrix.demo-dir }}/ios/App
         # Release builds are fine for Appium because capacitor.config.ts sets
         # `ios.webContentsDebuggingEnabled: true`, which forces
         # WKWebView.isInspectable=true so the WEBVIEW_* context (and
@@ -138,7 +147,7 @@ jobs:
             -quiet
 
       - name: Verify aps-environment in IPA
-        working-directory: examples/demo/ios/App
+        working-directory: ${{ matrix.demo-dir }}/ios/App
         run: |
           IPA=$(ls build/ipa/*.ipa | head -n1)
           unzip -oq "$IPA" -d /tmp/ipa
@@ -152,8 +161,8 @@ jobs:
       - name: Upload IPA
         uses: actions/upload-artifact@v7
         with:
-          name: demo-ipa
-          path: examples/demo/ios/App/build/ipa/App.ipa
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.demo-dir }}/ios/App/build/ipa/App.ipa
           retention-days: 1
           compression-level: 0
 
