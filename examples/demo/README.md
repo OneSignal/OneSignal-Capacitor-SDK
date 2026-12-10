@@ -113,7 +113,7 @@ Notes:
 - [`demo-no-iam`](../demo-no-iam): app without the native in-app messages module
 - [`demo-nx`](../demo-nx): Nx + pnpm monorepo repro
 - [`demo-cap7`](../demo-cap7): minimal Capacitor 7 + Angular app
-- [`demo-cap9`](../demo-cap9): Capacitor 9 build of this app
+- [`demo-cap9`](../demo-cap9): Capacitor 9 build of this app (CI runs `02_push` against it)
 
 ---
 
