@@ -7,6 +7,10 @@ inputs:
   onesignal-api-key:
     description: 'OneSignal API Key for the demo .env'
     required: true
+  demo-dir:
+    description: 'Demo app directory'
+    required: false
+    default: 'examples/demo'
 runs:
   using: 'composite'
   steps:
@@ -19,9 +23,9 @@ runs:
     - name: Cache demo Vite+ dependencies
       uses: actions/cache@v5
       with:
-        path: examples/demo/node_modules
-        key: vp-demo-${{ runner.os }}-${{ hashFiles('examples/demo/bun.lock') }}
-        restore-keys: vp-demo-${{ runner.os }}-
+        path: ${{ inputs.demo-dir }}/node_modules
+        key: vp-${{ inputs.demo-dir }}-${{ runner.os }}-${{ hashFiles(format('{0}/bun.lock', inputs.demo-dir)) }}
+        restore-keys: vp-${{ inputs.demo-dir }}-${{ runner.os }}-
 
     # Must precede `vp run setup`: the demo's setup.sh runs `vp run build`,
     # which inlines `import.meta.env.VITE_*` into the web bundle at build time.
@@ -29,7 +33,7 @@ runs:
     # VITE_ONESIGNAL_APP_ID.
     - name: Create demo .env
       shell: bash
-      working-directory: examples/demo
+      working-directory: ${{ inputs.demo-dir }}
       run: |
         echo "VITE_ONESIGNAL_APP_ID=${{ inputs.onesignal-app-id }}" > .env
         echo "VITE_ONESIGNAL_API_KEY=${{ inputs.onesignal-api-key }}" >> .env
@@ -37,5 +41,5 @@ runs:
 
     - name: Install and set up demo
       shell: bash
-      working-directory: examples/demo
+      working-directory: ${{ inputs.demo-dir }}
       run: vp run setup
