@@ -40,6 +40,9 @@ else
   vp remove @onesignal/capacitor-plugin 2>/dev/null || true
   vp add file:../../onesignal-capacitor-plugin.tgz
   echo "$TARBALL_HASH" > "$INSTALLED_STAMP"
+  # A fresh node_modules copy needs `cap sync` again: Capacitor 9 rewrites the
+  # plugin's Package.swift there.
+  rm -f "$ORIGINAL_DIR/.cap-sync.stamp"
 fi
 
 # ── Vite prebundle staleness check ───────────────────────────────────────────

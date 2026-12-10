@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "android": "bash ../run-android.sh",
-    "build": "vp build",
+    "build": "cp ../demo/index.html . && vp build",
     "clean:android": "rm -rf android/app/build android/app/.cxx android/build",
     "clean:ios": "rm -rf ios/App/build ios/DerivedData ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm",
     "dev": "vp dev --host --port 5173",

@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite-plus';
+import { configDefaults, defineConfig } from 'vite-plus';
 
 export default defineConfig({
   staged: {
@@ -38,6 +38,8 @@ export default defineConfig({
     clearMocks: true,
     environment: 'node',
     include: ['**/*.test.ts', '**/*.test.tsx'],
+    // demo-cap9/src symlinks to demo/src.
+    exclude: [...configDefaults.exclude, 'examples/demo-cap9/**'],
     coverage: {
       exclude: ['mocks/**', 'src/helpers.ts'],
       enabled: true,

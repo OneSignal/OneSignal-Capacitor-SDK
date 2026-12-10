@@ -109,13 +109,19 @@ else
   fi
 fi
 
+# Capacitor 9 replaced --live-reload/--host/--port with --url.
+CAP_MAJOR=$(node -p "require('@capacitor/cli/package.json').version.split('.')[0]")
+if (( CAP_MAJOR >= 9 )); then
+  LIVE_RELOAD_ARGS=(--url "http://localhost:$DEV_PORT")
+else
+  LIVE_RELOAD_ARGS=(--live-reload --host localhost --port "$DEV_PORT")
+fi
+
 # --forwardPorts wires up `adb reverse` so the device's localhost hits the
 # host machine — no LAN IP / firewall hops, works on emulators and physical
 # devices alike. Sync runs inside cap (not skipped) so the live-reload
 # server.url + cleartext exemption land in the native project.
 npx cap run android \
   --target "$selected" \
-  --live-reload \
-  --host localhost \
-  --port "$DEV_PORT" \
+  "${LIVE_RELOAD_ARGS[@]}" \
   --forwardPorts "$DEV_PORT:$DEV_PORT"

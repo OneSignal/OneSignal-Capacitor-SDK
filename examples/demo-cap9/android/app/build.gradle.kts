@@ -9,7 +9,7 @@ val hasGoogleServices = file("google-services.json").exists()
 val firebaseInstallationIdEnabled =
     (findProperty("FIREBASE_INSTALLATION_ID_ENABLED") as? String)?.trim()?.toBoolean() ?: false
 if (firebaseInstallationIdEnabled && !hasGoogleServices) {
-    throw GradleException("FIREBASE_INSTALLATION_ID_ENABLED requires examples/demo/android/app/google-services.json")
+    throw GradleException("FIREBASE_INSTALLATION_ID_ENABLED requires examples/demo-cap9/android/app/google-services.json")
 }
 
 // E2E passes `-PDEMO_BUNDLE_ID=com.onesignal.sdkdemo` to match its google-services.json.
