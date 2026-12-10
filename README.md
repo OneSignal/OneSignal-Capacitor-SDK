@@ -143,7 +143,7 @@ The public OneSignal Capacitor plugin API. This is the shape of the default `One
 initialize(appId: string) => Promise<void>
 ```
 
-Initialize the SDK with your OneSignal app ID. Call during app startup.
+Initialize the SDK with your OneSignal app ID. Call during app startup. Rejects on iOS if `appId` is missing or empty.
 
 | Param       | Type                |
 | ----------- | ------------------- |
@@ -158,7 +158,7 @@ Initialize the SDK with your OneSignal app ID. Call during app startup.
 login(externalId: string) => Promise<void>
 ```
 
-Log in to OneSignal as the user identified by `externalId`, switching the user context.
+Log in to OneSignal as the user identified by `externalId`, switching the user context. Rejects on iOS if `externalId` is missing.
 
 | Param            | Type                |
 | ---------------- | ------------------- |
@@ -451,9 +451,7 @@ Live activity controls exposed via `OneSignal.LiveActivities`. iOS only unless n
 
 Construct a type with a set of properties K of type T
 
-<code>{
- [P in K]: T;
- }</code>
+<code>{ [P in K]: T; }</code>
 
 
 #### OSNotificationPermission
