@@ -6,6 +6,12 @@
 
 <p align="center">Push notifications, in-app messages, and Live Activities for Capacitor apps.</p>
 
+<p align="center">
+  <img src=".github/assets/push-notification.png" alt="Push notification with a large image" width="32%">
+  <img src=".github/assets/in-app-message.png" alt="In-app message" width="32%">
+  <img src=".github/assets/live-activity.png" alt="Live Activity on the lock screen" width="32%">
+</p>
+
 ## Install
 
 Install with your package manager of choice:
