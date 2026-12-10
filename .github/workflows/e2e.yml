@@ -36,6 +36,7 @@ jobs:
         include:
           - { name: FID on, demo-dir: examples/demo, fid: 'on', artifact: demo-apk }
           - { name: FID off, demo-dir: examples/demo, fid: 'off', artifact: demo-apk-fid-off }
+          - { name: Cap 9, demo-dir: examples/demo-cap9, fid: 'on', artifact: demo-apk-cap9 }
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -92,6 +93,7 @@ jobs:
       matrix:
         include:
           - { name: default, demo-dir: examples/demo, artifact: demo-ipa }
+          - { name: Cap 9, demo-dir: examples/demo-cap9, artifact: demo-ipa-cap9 }
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -189,3 +191,30 @@ jobs:
       app-filename: App.ipa
       sdk-type: capacitor
       build-name: capacitor-ios-${{ github.ref_name }}-${{ github.run_number }}
+
+  e2e-android-cap9:
+    needs: build-android
+    uses: OneSignal/sdk-shared/.github/workflows/appium-e2e.yml@main
+    secrets: inherit
+    with:
+      platform: android
+      app-artifact: demo-apk-cap9
+      app-filename: app-arm64-v8a-debug.apk
+      sdk-type: capacitor
+      bundle-id: com.onesignal.sdkdemo
+      build-name: capacitor-android-${{ github.ref_name }}-${{ github.run_number }}
+      variant: cap9
+      specs: 02_push
+
+  e2e-ios-cap9:
+    needs: build-ios
+    uses: OneSignal/sdk-shared/.github/workflows/appium-e2e.yml@main
+    secrets: inherit
+    with:
+      platform: ios
+      app-artifact: demo-ipa-cap9
+      app-filename: App.ipa
+      sdk-type: capacitor
+      build-name: capacitor-ios-${{ github.ref_name }}-${{ github.run_number }}
+      variant: cap9
+      specs: 02_push
