@@ -92,7 +92,7 @@ class OneSignalCapacitorPlugin : Plugin(),
         private fun registerUserJwtInvalidatedListener() {
             synchronized(jwtInvalidatedLock) {
                 if (jwtInvalidatedListener != null) return
-                jwtInvalidatedListener = object : IUserJwtInvalidatedListener {
+                val listener = object : IUserJwtInvalidatedListener {
                     override fun onUserJwtInvalidated(event: UserJwtInvalidatedEvent) {
                         val receiver = synchronized(jwtInvalidatedLock) {
                             jwtInvalidatedReceiver ?: run {
@@ -102,7 +102,15 @@ class OneSignalCapacitorPlugin : Plugin(),
                         }
                         receiver.sendUserJwtInvalidated(event.externalId)
                     }
-                }.also { OneSignal.addUserJwtInvalidatedListener(it) }
+                }
+                try {
+                    OneSignal.addUserJwtInvalidatedListener(listener)
+                } catch (e: IllegalStateException) {
+                    // Native throws until init has started or after it failed; a later init or
+                    // subscribe registers instead.
+                    return
+                }
+                jwtInvalidatedListener = listener
             }
         }
 
@@ -259,6 +267,8 @@ class OneSignalCapacitorPlugin : Plugin(),
 
     @PluginMethod
     fun addUserJwtInvalidatedListener(call: PluginCall) {
+        // Covers apps that initialize natively and never call initialize() from JS.
+        registerUserJwtInvalidatedListener()
         val pending = synchronized(jwtInvalidatedLock) {
             jwtInvalidatedReceiver = this
             pendingJwtInvalidated.toList().also { pendingJwtInvalidated.clear() }
