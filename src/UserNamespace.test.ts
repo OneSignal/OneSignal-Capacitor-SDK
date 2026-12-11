@@ -303,6 +303,22 @@ describe('User', () => {
       );
     });
 
+    test('should log when native registration fails', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const error = new Error('not implemented');
+      mockPlugin.addUserJwtInvalidatedListener.mockRejectedValueOnce(error);
+
+      user.addEventListener('userJwtInvalidated', vi.fn());
+
+      await vi.waitFor(() => {
+        expect(errorSpy).toHaveBeenCalledWith(
+          '[OneSignal] userJwtInvalidated: native listener registration failed',
+          error,
+        );
+      });
+      errorSpy.mockRestore();
+    });
+
     test('should deliver to every listener', () => {
       const listener1 = vi.fn();
       const listener2 = vi.fn();

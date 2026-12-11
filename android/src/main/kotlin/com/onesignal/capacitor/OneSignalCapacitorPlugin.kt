@@ -94,13 +94,15 @@ class OneSignalCapacitorPlugin : Plugin(),
                 if (jwtInvalidatedListener != null) return
                 val listener = object : IUserJwtInvalidatedListener {
                     override fun onUserJwtInvalidated(event: UserJwtInvalidatedEvent) {
-                        val receiver = synchronized(jwtInvalidatedLock) {
-                            jwtInvalidatedReceiver ?: run {
+                        synchronized(jwtInvalidatedLock) {
+                            // A page reload drops JS listeners but keeps this plugin instance.
+                            val receiver = jwtInvalidatedReceiver
+                            if (receiver == null || !receiver.hasJwtInvalidatedListeners()) {
                                 pendingJwtInvalidated.add(event.externalId)
                                 return
                             }
+                            receiver.sendUserJwtInvalidated(event.externalId)
                         }
-                        receiver.sendUserJwtInvalidated(event.externalId)
                     }
                 }
                 try {
@@ -276,6 +278,8 @@ class OneSignalCapacitorPlugin : Plugin(),
         pending.forEach(::sendUserJwtInvalidated)
         call.resolve()
     }
+
+    private fun hasJwtInvalidatedListeners() = hasListeners("userJwtInvalidated")
 
     private fun sendUserJwtInvalidated(externalId: String) {
         val ret = JSObject()

@@ -217,7 +217,13 @@ export default class User implements OneSignalUserAPI {
           .addListener('userJwtInvalidated', (payload: UserJwtInvalidatedEvent) => {
             invokeListeners(this._jwtInvalidatedListeners, payload);
           })
-          .then(() => this._plugin.addUserJwtInvalidatedListener());
+          .then(() => this._plugin.addUserJwtInvalidatedListener())
+          .catch((error: unknown) => {
+            console.error(
+              '[OneSignal] userJwtInvalidated: native listener registration failed',
+              error,
+            );
+          });
       }
     }
   }

@@ -195,16 +195,17 @@ public class OneSignalCapacitorPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve()
     }
 
-    // Registered on the first JS listener rather than at initialize(): native replays any pending
-    // invalidation to a newly added listener, so nothing is lost before JS subscribes, and the
-    // bridge holds no events of its own.
+    // Registered on JS subscribe rather than at initialize(): native replays pending invalidations
+    // to a newly added listener, so the bridge holds no events of its own. Re-added on every
+    // subscribe because a page reload drops JS listeners while this proxy stays registered.
     @objc func addUserJwtInvalidatedListener(_ call: CAPPluginCall) {
-        if jwtInvalidatedProxy == nil {
-            let proxy = OneSignalListenerProxy()
-            proxy.owner = self
-            jwtInvalidatedProxy = proxy
-            OneSignal.addUserJwtInvalidatedListener(proxy)
+        if let jwtInvalidatedProxy = jwtInvalidatedProxy {
+            OneSignal.removeUserJwtInvalidatedListener(jwtInvalidatedProxy)
         }
+        let proxy = jwtInvalidatedProxy ?? OneSignalListenerProxy()
+        proxy.owner = self
+        jwtInvalidatedProxy = proxy
+        OneSignal.addUserJwtInvalidatedListener(proxy)
         call.resolve()
     }
 
