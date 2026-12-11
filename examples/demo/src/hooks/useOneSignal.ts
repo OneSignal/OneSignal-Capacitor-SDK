@@ -427,8 +427,11 @@ export function useOneSignal(): UseOneSignalReturn {
   };
 
   const updateUserJwt = async (targetExternalUserId: string, token: string) => {
-    void OneSignal.updateUserJwt(targetExternalUserId, token);
-    preferences.setJwt(token);
+    await OneSignal.updateUserJwt(targetExternalUserId, token);
+    // Only one token is cached, and it belongs to the logged-in user.
+    if (targetExternalUserId === preferences.getExternalUserId()) {
+      preferences.setJwt(token);
+    }
     log.info(`Updated JWT for: ${targetExternalUserId}`);
     await fetchUserDataFromApi();
   };
