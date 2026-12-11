@@ -1,3 +1,5 @@
+import type { PluginListenerHandle } from '@capacitor/core';
+
 import type { OneSignalUserAPI } from './api';
 import type { OneSignalCapacitorPlugin } from './definitions';
 import {
@@ -37,7 +39,7 @@ export default class User implements OneSignalUserAPI {
   private _userStateObserverList: ((event: UserChangedState) => void)[] = [];
   private _hasRegisteredChangeListener = false;
   private _jwtInvalidatedListeners: ((event: UserJwtInvalidatedEvent) => void)[] = [];
-  private _hasRegisteredJwtInvalidatedListener = false;
+  private _jwtInvalidatedListenerHandle?: Promise<PluginListenerHandle>;
 
   constructor(plugin: OneSignalCapacitorPlugin) {
     this._plugin = plugin;
@@ -210,19 +212,26 @@ export default class User implements OneSignalUserAPI {
       }
     } else if (event === 'userJwtInvalidated') {
       this._jwtInvalidatedListeners.push(listener as (event: UserJwtInvalidatedEvent) => void);
-      if (!this._hasRegisteredJwtInvalidatedListener) {
-        this._hasRegisteredJwtInvalidatedListener = true;
-        // Native delivers held invalidations once told a JS listener exists, so subscribe first.
-        void this._plugin
-          .addListener('userJwtInvalidated', (payload: UserJwtInvalidatedEvent) => {
+      if (!this._jwtInvalidatedListenerHandle) {
+        const handle = this._plugin.addListener(
+          'userJwtInvalidated',
+          (payload: UserJwtInvalidatedEvent) => {
             invokeListeners(this._jwtInvalidatedListeners, payload);
-          })
+          },
+        );
+        this._jwtInvalidatedListenerHandle = handle;
+        // Native delivers held invalidations once told a JS listener exists, so subscribe first.
+        handle
           .then(() => this._plugin.addUserJwtInvalidatedListener())
           .catch((error: unknown) => {
             console.error(
               '[OneSignal] userJwtInvalidated: native listener registration failed',
               error,
             );
+            if (this._jwtInvalidatedListenerHandle === handle) {
+              this._jwtInvalidatedListenerHandle = undefined;
+              void handle.then((h) => h.remove()).catch(() => {});
+            }
           });
       }
     }
@@ -242,6 +251,13 @@ export default class User implements OneSignalUserAPI {
         this._jwtInvalidatedListeners,
         listener as (event: UserJwtInvalidatedEvent) => void,
       );
+      // Without a bridge listener, Android holds new events and iOS keeps asks pending; the next
+      // add delivers them.
+      if (this._jwtInvalidatedListeners.length === 0 && this._jwtInvalidatedListenerHandle) {
+        const handle = this._jwtInvalidatedListenerHandle;
+        this._jwtInvalidatedListenerHandle = undefined;
+        void handle.then((h) => h.remove()).catch(() => {});
+      }
     }
   }
 

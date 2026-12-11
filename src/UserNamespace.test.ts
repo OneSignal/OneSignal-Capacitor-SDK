@@ -356,6 +356,50 @@ describe('User', () => {
       expect(removed).not.toHaveBeenCalled();
       expect(kept).toHaveBeenCalledWith(JWT_INVALIDATED_EVENT);
     });
+
+    test('should release the bridge on last removal and register again on the next add', async () => {
+      const remove = vi.fn();
+      mockPlugin.addListener.mockResolvedValueOnce({ remove });
+      const first = vi.fn();
+      user.addEventListener('userJwtInvalidated', first);
+      await vi.waitFor(() => {
+        expect(mockPlugin.addUserJwtInvalidatedListener).toHaveBeenCalledTimes(1);
+      });
+
+      user.removeEventListener('userJwtInvalidated', first);
+      await vi.waitFor(() => {
+        expect(remove).toHaveBeenCalledTimes(1);
+      });
+
+      const second = vi.fn();
+      user.addEventListener('userJwtInvalidated', second);
+      expect(mockPlugin.addListener).toHaveBeenCalledTimes(2);
+      await vi.waitFor(() => {
+        expect(mockPlugin.addUserJwtInvalidatedListener).toHaveBeenCalledTimes(2);
+      });
+      mockPlugin.addListener.mock.calls[1][1](JWT_INVALIDATED_EVENT);
+      expect(second).toHaveBeenCalledWith(JWT_INVALIDATED_EVENT);
+      expect(first).not.toHaveBeenCalled();
+    });
+
+    test('should register again after a failed registration', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const remove = vi.fn();
+      mockPlugin.addListener.mockResolvedValueOnce({ remove });
+      mockPlugin.addUserJwtInvalidatedListener.mockRejectedValueOnce(new Error('failed'));
+
+      user.addEventListener('userJwtInvalidated', vi.fn());
+      await vi.waitFor(() => {
+        expect(remove).toHaveBeenCalledTimes(1);
+      });
+
+      user.addEventListener('userJwtInvalidated', vi.fn());
+      expect(mockPlugin.addListener).toHaveBeenCalledTimes(2);
+      await vi.waitFor(() => {
+        expect(mockPlugin.addUserJwtInvalidatedListener).toHaveBeenCalledTimes(2);
+      });
+      errorSpy.mockRestore();
+    });
   });
 
   describe('dispatch', () => {
