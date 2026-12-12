@@ -1,3 +1,5 @@
+import type { PluginListenerHandle } from '@capacitor/core';
+
 import type { OneSignalUserAPI } from './api';
 import type { OneSignalCapacitorPlugin } from './definitions';
 import {
@@ -19,12 +21,25 @@ export interface UserChangedState {
   current: UserState;
 }
 
+export interface UserJwtInvalidatedEvent {
+  externalId: string;
+}
+
+export type UserEventName = 'change' | 'userJwtInvalidated';
+
+export type UserEventTypeMap = {
+  change: UserChangedState;
+  userJwtInvalidated: UserJwtInvalidatedEvent;
+};
+
 export default class User implements OneSignalUserAPI {
   pushSubscription: PushSubscription;
 
   private _plugin: OneSignalCapacitorPlugin;
   private _userStateObserverList: ((event: UserChangedState) => void)[] = [];
   private _hasRegisteredChangeListener = false;
+  private _jwtInvalidatedListeners: ((event: UserJwtInvalidatedEvent) => void)[] = [];
+  private _jwtInvalidatedListenerHandle?: Promise<PluginListenerHandle>;
 
   constructor(plugin: OneSignalCapacitorPlugin) {
     this._plugin = plugin;
@@ -176,28 +191,74 @@ export default class User implements OneSignalUserAPI {
   }
 
   /**
-   * Add a callback that fires when the OneSignal User state changes.
-   * The bridge subscription is registered once per namespace instance; subsequent
-   * subscribers append to the local list to avoid orphaned bridge handlers
+   * Add a callback for a User event.
+   * - `change`: the OneSignal User state changed.
+   * - `userJwtInvalidated`: the JWT for `externalId` was rejected or expired. Fetch a fresh one from your backend and pass it to `OneSignal.updateUserJwt`.
+   * The bridge subscription is registered once per event per namespace instance;
+   * subsequent subscribers append to the local list to avoid orphaned bridge handlers
    * across hot-reload cycles.
    */
-  addEventListener(_event: 'change', listener: (event: UserChangedState) => void) {
-    this._userStateObserverList.push(listener);
-    if (!this._hasRegisteredChangeListener) {
-      this._hasRegisteredChangeListener = true;
-      void this._plugin.addListener('userStateChange', (state: UserChangedState) => {
-        invokeListeners(this._userStateObserverList, state);
-      });
+  addEventListener<K extends UserEventName>(
+    event: K,
+    listener: (event: UserEventTypeMap[K]) => void,
+  ): void {
+    if (event === 'change') {
+      this._userStateObserverList.push(listener as (event: UserChangedState) => void);
+      if (!this._hasRegisteredChangeListener) {
+        this._hasRegisteredChangeListener = true;
+        void this._plugin.addListener('userStateChange', (state: UserChangedState) => {
+          invokeListeners(this._userStateObserverList, state);
+        });
+      }
+    } else if (event === 'userJwtInvalidated') {
+      this._jwtInvalidatedListeners.push(listener as (event: UserJwtInvalidatedEvent) => void);
+      if (!this._jwtInvalidatedListenerHandle) {
+        const handle = this._plugin.addListener(
+          'userJwtInvalidated',
+          (payload: UserJwtInvalidatedEvent) => {
+            invokeListeners(this._jwtInvalidatedListeners, payload);
+          },
+        );
+        this._jwtInvalidatedListenerHandle = handle;
+        // Native delivers held invalidations once told a JS listener exists, so subscribe first.
+        handle
+          .then(() => this._plugin.addUserJwtInvalidatedListener())
+          .catch((error: unknown) => {
+            console.error(
+              '[OneSignal] userJwtInvalidated: native listener registration failed',
+              error,
+            );
+            if (this._jwtInvalidatedListenerHandle === handle) {
+              this._jwtInvalidatedListenerHandle = undefined;
+              void handle.then((h) => h.remove()).catch(() => {});
+            }
+          });
+      }
     }
   }
 
   /**
-   * Remove a User State observer that has been previously added.
-   * @param  {(event: UserChangedState)=>void} listener
-   * @returns void
+   * Remove a User event listener that has been previously added.
    */
-  removeEventListener(_event: 'change', listener: (event: UserChangedState) => void) {
-    removeListener(this._userStateObserverList, listener);
+  removeEventListener<K extends UserEventName>(
+    event: K,
+    listener: (event: UserEventTypeMap[K]) => void,
+  ): void {
+    if (event === 'change') {
+      removeListener(this._userStateObserverList, listener as (event: UserChangedState) => void);
+    } else if (event === 'userJwtInvalidated') {
+      removeListener(
+        this._jwtInvalidatedListeners,
+        listener as (event: UserJwtInvalidatedEvent) => void,
+      );
+      // Without a bridge listener, Android holds new events and iOS keeps asks pending; the next
+      // add delivers them.
+      if (this._jwtInvalidatedListeners.length === 0 && this._jwtInvalidatedListenerHandle) {
+        const handle = this._jwtInvalidatedListenerHandle;
+        this._jwtInvalidatedListenerHandle = undefined;
+        void handle.then((h) => h.remove()).catch(() => {});
+      }
+    }
   }
 
   /**
