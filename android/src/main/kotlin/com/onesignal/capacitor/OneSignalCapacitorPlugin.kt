@@ -271,11 +271,12 @@ class OneSignalCapacitorPlugin : Plugin(),
     fun addUserJwtInvalidatedListener(call: PluginCall) {
         // Covers apps that initialize natively and never call initialize() from JS.
         registerUserJwtInvalidatedListener()
-        val pending = synchronized(jwtInvalidatedLock) {
+        // Flushed under the lock so a concurrent invalidation can't overtake older held ones.
+        synchronized(jwtInvalidatedLock) {
             jwtInvalidatedReceiver = this
-            pendingJwtInvalidated.toList().also { pendingJwtInvalidated.clear() }
+            pendingJwtInvalidated.forEach(::sendUserJwtInvalidated)
+            pendingJwtInvalidated.clear()
         }
-        pending.forEach(::sendUserJwtInvalidated)
         call.resolve()
     }
 
