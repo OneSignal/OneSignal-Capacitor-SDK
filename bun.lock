@@ -5,7 +5,7 @@
     "": {
       "name": "@onesignal/capacitor-plugin",
       "devDependencies": {
-        "@capacitor/core": "7.0.0",
+        "@capacitor/core": "7.3.0",
         "@capacitor/docgen": "^0.2.2",
         "@types/bun": "latest",
         "@vitest/coverage-v8": "5.1.0",
@@ -14,7 +14,7 @@
         "vite-plus": "1.5.1",
       },
       "peerDependencies": {
-        "@capacitor/core": ">=7.0.0",
+        "@capacitor/core": ">=7.3.0",
       },
     },
   },
@@ -38,7 +38,7 @@
 
     "@blazediff/core": ["@blazediff/core@1.10.0", "", {}, "sha512-AOQff0zgR7cGsZL+4E7hVkmujoPUpm0J9xzWGWZj5wCjd3gmxESXAPfKyuzs93VdpQNFhHlBhfOjrcZ+XTERtQ=="],
 
-    "@capacitor/core": ["@capacitor/core@7.0.0", "", { "dependencies": { "tslib": "^2.1.0" } }, "sha512-JMJxPi/tHeOR/I87/P0kc1DUKrj+XfXlYTnNZ8sCp4LA/MPLkTOzpZm3cga7fTY0nWaSqLll2xalrC0psQBfuA=="],
+    "@capacitor/core": ["@capacitor/core@7.3.0", "", { "dependencies": { "tslib": "^2.1.0" } }, "sha512-t/DdTyBchQ2eAZuCmAARlqQsrEm0WyeNwh5zeRuv+cR6gnAsw+86/EWvJ/em5dTnZyaqEy8vlmOMdWarrUbnuQ=="],
 
     "@capacitor/docgen": ["@capacitor/docgen@0.2.2", "", { "dependencies": { "@types/node": "^14.18.0", "colorette": "^2.0.16", "github-slugger": "^1.4.0", "minimist": "^1.2.5", "typescript": "~4.2.4" }, "bin": { "docgen": "bin/docgen" } }, "sha512-617jB5DlKjUljxfoANORWeqffsHqHekckH48oslKWFGzfCHYIAEPfJfMa5M4mVSzn2ifSvWB5C3st4augwhl5w=="],
 

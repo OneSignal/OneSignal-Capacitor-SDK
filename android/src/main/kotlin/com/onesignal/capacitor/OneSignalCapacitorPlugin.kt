@@ -1,11 +1,9 @@
 package com.onesignal.capacitor
 
-import android.webkit.WebView
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
-import com.getcapacitor.WebViewListener
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.onesignal.IUserJwtInvalidatedListener
 import com.onesignal.OneSignal
@@ -97,7 +95,7 @@ class OneSignalCapacitorPlugin : Plugin(),
                 val listener = object : IUserJwtInvalidatedListener {
                     override fun onUserJwtInvalidated(event: UserJwtInvalidatedEvent) {
                         synchronized(jwtInvalidatedLock) {
-                            // A page reload drops JS listeners but keeps this plugin instance.
+                            // A page reload drops JS listeners (Capacitor 7.3+) but keeps this plugin instance.
                             val receiver = jwtInvalidatedReceiver
                             if (receiver == null || !receiver.hasJwtInvalidatedListeners()) {
                                 pendingJwtInvalidated.add(event.externalId)
@@ -176,21 +174,6 @@ class OneSignalCapacitorPlugin : Plugin(),
         }
     }
 
-    // Capacitor before 7.3 keeps plugin listeners across a page reload, so hasListeners can't tell
-    // that the new page hasn't subscribed yet. Park events until it does.
-    private val pageListener = object : WebViewListener() {
-        override fun onPageStarted(webView: WebView?) {
-            synchronized(jwtInvalidatedLock) {
-                if (jwtInvalidatedReceiver === this@OneSignalCapacitorPlugin) jwtInvalidatedReceiver = null
-            }
-        }
-    }
-
-    override fun load() {
-        super.load()
-        bridge.addWebViewListener(pageListener)
-    }
-
     override fun handleOnDestroy() {
         // Detach this dead plugin instance so the next plugin instance can
         // receive events; otherwise the SDK keeps firing on this stale
@@ -206,7 +189,6 @@ class OneSignalCapacitorPlugin : Plugin(),
                 OneSignal.InAppMessages.removeClickListener(this)
             }
         }
-        bridge.removeWebViewListener(pageListener)
         synchronized(jwtInvalidatedLock) {
             if (jwtInvalidatedReceiver === this) jwtInvalidatedReceiver = null
         }

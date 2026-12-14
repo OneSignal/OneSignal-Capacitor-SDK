@@ -44,7 +44,7 @@ let package = Package(
         )
     ],
     dependencies: [
-        .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", "7.0.0"..<"9.0.0"),
+        .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", "7.3.0"..<"9.0.0"),
         .package(url: "https://github.com/OneSignal/OneSignal-XCFramework", from: "5.9.0")
     ],
     targets: [
