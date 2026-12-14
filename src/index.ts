@@ -31,7 +31,7 @@ export type {
   OSInAppMessage,
 } from './types/InAppMessage';
 
-export type { UserChangedState, UserState } from './UserNamespace';
+export type { UserChangedState, UserJwtInvalidatedEvent, UserState } from './UserNamespace';
 
 export type { OneSignalCapacitorPlugin } from './definitions';
 
