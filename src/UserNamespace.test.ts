@@ -2,7 +2,7 @@ import { describe, test, expect, vi, beforeEach } from 'vite-plus/test';
 
 import { createMockPlugin } from '../mocks/capacitor';
 import PushSubscription from './PushSubscriptionNamespace';
-import User, { type UserChangedState } from './UserNamespace';
+import User, { type UserChangedState, type UserJwtInvalidatedEvent } from './UserNamespace';
 
 const USER_CHANGED_STATE: UserChangedState = {
   current: { onesignalId: 'test-onesignal-id', externalId: 'test-external-id' },
@@ -280,6 +280,172 @@ describe('User', () => {
       user.addEventListener('change', vi.fn());
 
       expect(mockPlugin.addListener).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('userJwtInvalidated', () => {
+    const JWT_INVALIDATED_EVENT: UserJwtInvalidatedEvent = { externalId: 'test-external-id' };
+
+    test('should subscribe before telling native a listener exists', async () => {
+      user.addEventListener('userJwtInvalidated', vi.fn());
+      user.addEventListener('userJwtInvalidated', vi.fn());
+
+      expect(mockPlugin.addListener).toHaveBeenCalledTimes(1);
+      expect(mockPlugin.addListener).toHaveBeenCalledWith(
+        'userJwtInvalidated',
+        expect.any(Function),
+      );
+      await vi.waitFor(() => {
+        expect(mockPlugin.addUserJwtInvalidatedListener).toHaveBeenCalledTimes(1);
+      });
+      expect(mockPlugin.addListener.mock.invocationCallOrder[0]).toBeLessThan(
+        mockPlugin.addUserJwtInvalidatedListener.mock.invocationCallOrder[0],
+      );
+    });
+
+    test('should log and keep the bridge listener when native registration fails', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const error = new Error('not initialized');
+      const remove = vi.fn();
+      mockPlugin.addListener.mockResolvedValueOnce({ remove });
+      mockPlugin.addUserJwtInvalidatedListener.mockRejectedValueOnce(error);
+      const listener = vi.fn();
+
+      user.addEventListener('userJwtInvalidated', listener);
+
+      await vi.waitFor(() => {
+        expect(errorSpy).toHaveBeenCalledWith(
+          '[OneSignal] userJwtInvalidated: native listener registration failed',
+          error,
+        );
+      });
+      expect(remove).not.toHaveBeenCalled();
+      user.addEventListener('userJwtInvalidated', vi.fn());
+      expect(mockPlugin.addListener).toHaveBeenCalledTimes(1);
+      mockPlugin.addListener.mock.calls[0][1](JWT_INVALIDATED_EVENT);
+      expect(listener).toHaveBeenCalledWith(JWT_INVALIDATED_EVENT);
+      errorSpy.mockRestore();
+    });
+
+    test('should deliver to every listener', () => {
+      const listener1 = vi.fn();
+      const listener2 = vi.fn();
+      user.addEventListener('userJwtInvalidated', listener1);
+      user.addEventListener('userJwtInvalidated', listener2);
+
+      mockPlugin.addListener.mock.calls[0][1](JWT_INVALIDATED_EVENT);
+
+      expect(listener1).toHaveBeenCalledWith(JWT_INVALIDATED_EVENT);
+      expect(listener2).toHaveBeenCalledWith(JWT_INVALIDATED_EVENT);
+    });
+
+    test('should keep its own bridge channel separate from change', () => {
+      const changeListener = vi.fn();
+      const jwtListener = vi.fn();
+      user.addEventListener('change', changeListener);
+      user.addEventListener('userJwtInvalidated', jwtListener);
+
+      expect(mockPlugin.addListener).toHaveBeenCalledTimes(2);
+      mockPlugin.addListener.mock.calls[1][1](JWT_INVALIDATED_EVENT);
+
+      expect(jwtListener).toHaveBeenCalledWith(JWT_INVALIDATED_EVENT);
+      expect(changeListener).not.toHaveBeenCalled();
+    });
+
+    test('should stop delivering to a removed listener', () => {
+      const removed = vi.fn();
+      const kept = vi.fn();
+      user.addEventListener('userJwtInvalidated', removed);
+      user.addEventListener('userJwtInvalidated', kept);
+      user.removeEventListener('userJwtInvalidated', removed);
+
+      mockPlugin.addListener.mock.calls[0][1](JWT_INVALIDATED_EVENT);
+
+      expect(removed).not.toHaveBeenCalled();
+      expect(kept).toHaveBeenCalledWith(JWT_INVALIDATED_EVENT);
+    });
+
+    test('should release the bridge on last removal and register again on the next add', async () => {
+      const remove = vi.fn();
+      mockPlugin.addListener.mockResolvedValueOnce({ remove });
+      const first = vi.fn();
+      user.addEventListener('userJwtInvalidated', first);
+      await vi.waitFor(() => {
+        expect(mockPlugin.addUserJwtInvalidatedListener).toHaveBeenCalledTimes(1);
+      });
+
+      user.removeEventListener('userJwtInvalidated', first);
+      await vi.waitFor(() => {
+        expect(remove).toHaveBeenCalledTimes(1);
+      });
+
+      const second = vi.fn();
+      user.addEventListener('userJwtInvalidated', second);
+      expect(mockPlugin.addListener).toHaveBeenCalledTimes(2);
+      await vi.waitFor(() => {
+        expect(mockPlugin.addUserJwtInvalidatedListener).toHaveBeenCalledTimes(2);
+      });
+      mockPlugin.addListener.mock.calls[1][1](JWT_INVALIDATED_EVENT);
+      expect(second).toHaveBeenCalledWith(JWT_INVALIDATED_EVENT);
+      expect(first).not.toHaveBeenCalled();
+    });
+
+    test('should not tell native when the last listener is removed before subscribing', async () => {
+      const remove = vi.fn();
+      mockPlugin.addListener.mockResolvedValueOnce({ remove });
+      const listener = vi.fn();
+      user.addEventListener('userJwtInvalidated', listener);
+      user.removeEventListener('userJwtInvalidated', listener);
+
+      await vi.waitFor(() => {
+        expect(remove).toHaveBeenCalledTimes(1);
+      });
+      expect(mockPlugin.addUserJwtInvalidatedListener).not.toHaveBeenCalled();
+    });
+
+    test('should ignore a failed bridge listener when the last listener is removed', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      let reject!: (error: Error) => void;
+      mockPlugin.addListener.mockReturnValueOnce(
+        new Promise((_, r) => {
+          reject = r;
+        }),
+      );
+      const listener = vi.fn();
+      user.addEventListener('userJwtInvalidated', listener);
+      user.removeEventListener('userJwtInvalidated', listener);
+
+      reject(new Error('bridge failed'));
+      await vi.waitFor(() => {
+        expect(errorSpy).toHaveBeenCalledWith(
+          '[OneSignal] userJwtInvalidated: bridge listener failed',
+          expect.any(Error),
+        );
+      });
+      expect(mockPlugin.addUserJwtInvalidatedListener).not.toHaveBeenCalled();
+      errorSpy.mockRestore();
+    });
+
+    test('should subscribe again after the bridge listener fails', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const error = new Error('bridge failed');
+      mockPlugin.addListener.mockRejectedValueOnce(error);
+
+      user.addEventListener('userJwtInvalidated', vi.fn());
+      await vi.waitFor(() => {
+        expect(errorSpy).toHaveBeenCalledWith(
+          '[OneSignal] userJwtInvalidated: bridge listener failed',
+          error,
+        );
+      });
+      expect(mockPlugin.addUserJwtInvalidatedListener).not.toHaveBeenCalled();
+
+      user.addEventListener('userJwtInvalidated', vi.fn());
+      expect(mockPlugin.addListener).toHaveBeenCalledTimes(2);
+      await vi.waitFor(() => {
+        expect(mockPlugin.addUserJwtInvalidatedListener).toHaveBeenCalledTimes(1);
+      });
+      errorSpy.mockRestore();
     });
   });
 

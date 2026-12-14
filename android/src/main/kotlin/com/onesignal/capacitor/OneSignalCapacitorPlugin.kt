@@ -5,7 +5,9 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import com.onesignal.IUserJwtInvalidatedListener
 import com.onesignal.OneSignal
+import com.onesignal.UserJwtInvalidatedEvent
 import com.onesignal.common.OneSignalWrapper
 import com.onesignal.debug.internal.logging.Logging
 import com.onesignal.inAppMessages.IInAppMessageClickEvent
@@ -78,6 +80,47 @@ class OneSignalCapacitorPlugin : Plugin(),
             usable(inAppMessagesAvailable, "OneSignal.InAppMessages", "ONESIGNAL_DISABLE_IN_APP_MESSAGES")
 
         private fun locationUsable() = usable(locationAvailable, "OneSignal.Location", "ONESIGNAL_DISABLE_LOCATION")
+
+        // Process-wide: Android only delivers to listeners registered when the 401 lands and never
+        // replays, so the listener and the ids must outlive any one plugin instance. An id stays
+        // until a token is stored and is replayed to every JS subscribe, like the iOS SDK's asks.
+        private val jwtInvalidatedLock = Any()
+        private val pendingJwtInvalidated = LinkedHashSet<String>()
+        private var jwtInvalidatedReceiver: OneSignalCapacitorPlugin? = null
+        private var jwtInvalidatedListener: IUserJwtInvalidatedListener? = null
+
+        private fun registerUserJwtInvalidatedListener() {
+            synchronized(jwtInvalidatedLock) {
+                if (jwtInvalidatedListener != null) return
+                val listener = object : IUserJwtInvalidatedListener {
+                    override fun onUserJwtInvalidated(event: UserJwtInvalidatedEvent) {
+                        synchronized(jwtInvalidatedLock) {
+                            // A page reload drops JS listeners (Capacitor 7.3+) but keeps this plugin instance.
+                            pendingJwtInvalidated.add(event.externalId)
+                            val receiver = jwtInvalidatedReceiver
+                            if (receiver != null && receiver.hasJwtInvalidatedListeners()) {
+                                receiver.sendUserJwtInvalidated(event.externalId)
+                            }
+                        }
+                    }
+                }
+                try {
+                    OneSignal.addUserJwtInvalidatedListener(listener)
+                } catch (e: IllegalStateException) {
+                    // Native throws until init has started or after it failed; a later init or
+                    // subscribe registers instead.
+                    return
+                }
+                jwtInvalidatedListener = listener
+            }
+        }
+
+        // A token with a NUL is never valid: updateUserJwt drops it, and login stores one that will 401.
+        private fun isUnusable(value: String) = value.isEmpty() || '\u0000' in value
+
+        private fun clearPendingJwtInvalidated(externalId: String) {
+            synchronized(jwtInvalidatedLock) { pendingJwtInvalidated.remove(externalId) }
+        }
     }
 
     private val notificationWillDisplayCache = mutableMapOf<String, INotificationWillDisplayEvent>()
@@ -144,6 +187,9 @@ class OneSignalCapacitorPlugin : Plugin(),
                 OneSignal.InAppMessages.removeClickListener(this)
             }
         }
+        synchronized(jwtInvalidatedLock) {
+            if (jwtInvalidatedReceiver === this) jwtInvalidatedReceiver = null
+        }
         notificationWillDisplayCache.clear()
         preventDefaultCache.clear()
         pluginScope.cancel()
@@ -156,6 +202,7 @@ class OneSignalCapacitorPlugin : Plugin(),
         // activity (effect re-runs, hot reload). Listeners are detached in
         // handleOnDestroy and the next plugin instance starts fresh.
         if (initialized) {
+            registerUserJwtInvalidatedListener()
             call.resolve()
             return
         }
@@ -164,6 +211,7 @@ class OneSignalCapacitorPlugin : Plugin(),
         OneSignalWrapper.sdkVersion = "010301"
         val appId = call.getString("appId")
         OneSignal.initWithContext(context, appId)
+        registerUserJwtInvalidatedListener()
 
         // Latch only with a real id. A null or empty id can still resolve from the cache, but latching
         // would no-op a later real-id init. Re-runs call native again, which ignores them.
@@ -200,8 +248,53 @@ class OneSignalCapacitorPlugin : Plugin(),
 
     @PluginMethod
     fun login(call: PluginCall) {
-        OneSignal.login(call.getString("externalId"))
+        val externalId = call.getString("externalId")
+        val jwt = call.getString("jwt")
+        OneSignal.login(externalId, jwt)
+        if (externalId != null && jwt != null && !isUnusable(jwt)) clearPendingJwtInvalidated(externalId)
         call.resolve()
+    }
+
+    @PluginMethod
+    fun updateUserJwt(call: PluginCall) {
+        val externalId = call.getString("externalId")
+        val token = call.getString("token")
+        // Native ignores these, so keep any held invalidation for this user.
+        if (externalId == null || token == null || isUnusable(externalId) || isUnusable(token)) {
+            Logging.error("updateUserJwt: externalId and token must be non-empty with no NUL", null)
+            call.resolve()
+            return
+        }
+        try {
+            OneSignal.updateUserJwt(externalId, token)
+        } catch (e: IllegalStateException) {
+            // Thrown before init has started or after it failed. Capacitor would rethrow it and crash.
+            call.reject(e.message, e)
+            return
+        }
+        clearPendingJwtInvalidated(externalId)
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun addUserJwtInvalidatedListener(call: PluginCall) {
+        // Covers apps that initialize natively and never call initialize() from JS.
+        registerUserJwtInvalidatedListener()
+        // Sent under the lock so a concurrent invalidation can't overtake older ones.
+        // Resolves even before init: the receiver stays set and initialize() registers the listener.
+        synchronized(jwtInvalidatedLock) {
+            jwtInvalidatedReceiver = this
+            pendingJwtInvalidated.forEach(::sendUserJwtInvalidated)
+        }
+        call.resolve()
+    }
+
+    private fun hasJwtInvalidatedListeners() = hasListeners("userJwtInvalidated")
+
+    private fun sendUserJwtInvalidated(externalId: String) {
+        val ret = JSObject()
+        ret.put("externalId", externalId)
+        notifyListeners("userJwtInvalidated", ret)
     }
 
     @PluginMethod
