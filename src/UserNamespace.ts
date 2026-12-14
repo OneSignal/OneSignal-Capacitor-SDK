@@ -196,8 +196,8 @@ export default class User implements OneSignalUserAPI {
    * - `userJwtInvalidated`: the JWT for `externalId` was rejected or expired. Fetch a fresh one from your backend and pass it to `OneSignal.updateUserJwt`.
    * Each event shares one bridge subscription per namespace instance; later subscribers append
    * to the local list to avoid orphaned bridge handlers across hot-reload cycles. For
-   * `userJwtInvalidated` it is released when the last listener is removed or registration
-   * fails, and registered again on the next add.
+   * `userJwtInvalidated` it is released when the last listener is removed or the bridge
+   * subscription fails, and registered again on the next add.
    */
   addEventListener<K extends UserEventName>(
     event: K,
@@ -222,22 +222,25 @@ export default class User implements OneSignalUserAPI {
         );
         this._jwtInvalidatedListenerHandle = handle;
         // Native delivers held invalidations once told a JS listener exists, so subscribe first.
-        handle
-          .then(() => {
+        handle.then(
+          () => {
             // Skip if the last listener was removed meanwhile, so native keeps holding events.
             if (this._jwtInvalidatedListenerHandle !== handle) return;
-            return this._plugin.addUserJwtInvalidatedListener();
-          })
-          .catch((error: unknown) => {
-            console.error(
-              '[OneSignal] userJwtInvalidated: native listener registration failed',
-              error,
-            );
+            // Keep the bridge listener on failure: native registers on initialize().
+            this._plugin.addUserJwtInvalidatedListener().catch((error: unknown) => {
+              console.error(
+                '[OneSignal] userJwtInvalidated: native listener registration failed',
+                error,
+              );
+            });
+          },
+          (error: unknown) => {
+            console.error('[OneSignal] userJwtInvalidated: bridge listener failed', error);
             if (this._jwtInvalidatedListenerHandle === handle) {
               this._jwtInvalidatedListenerHandle = undefined;
-              void handle.then((h) => h.remove()).catch(() => {});
             }
-          });
+          },
+        );
       }
     }
   }

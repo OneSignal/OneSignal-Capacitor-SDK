@@ -303,12 +303,15 @@ describe('User', () => {
       );
     });
 
-    test('should log when native registration fails', async () => {
+    test('should log and keep the bridge listener when native registration fails', async () => {
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const error = new Error('not implemented');
+      const error = new Error('not initialized');
+      const remove = vi.fn();
+      mockPlugin.addListener.mockResolvedValueOnce({ remove });
       mockPlugin.addUserJwtInvalidatedListener.mockRejectedValueOnce(error);
+      const listener = vi.fn();
 
-      user.addEventListener('userJwtInvalidated', vi.fn());
+      user.addEventListener('userJwtInvalidated', listener);
 
       await vi.waitFor(() => {
         expect(errorSpy).toHaveBeenCalledWith(
@@ -316,6 +319,11 @@ describe('User', () => {
           error,
         );
       });
+      expect(remove).not.toHaveBeenCalled();
+      user.addEventListener('userJwtInvalidated', vi.fn());
+      expect(mockPlugin.addListener).toHaveBeenCalledTimes(1);
+      mockPlugin.addListener.mock.calls[0][1](JWT_INVALIDATED_EVENT);
+      expect(listener).toHaveBeenCalledWith(JWT_INVALIDATED_EVENT);
       errorSpy.mockRestore();
     });
 
@@ -395,21 +403,47 @@ describe('User', () => {
       expect(mockPlugin.addUserJwtInvalidatedListener).not.toHaveBeenCalled();
     });
 
-    test('should register again after a failed registration', async () => {
+    test('should ignore a failed bridge listener when the last listener is removed', async () => {
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      const remove = vi.fn();
-      mockPlugin.addListener.mockResolvedValueOnce({ remove });
-      mockPlugin.addUserJwtInvalidatedListener.mockRejectedValueOnce(new Error('failed'));
+      let reject!: (error: Error) => void;
+      mockPlugin.addListener.mockReturnValueOnce(
+        new Promise((_, r) => {
+          reject = r;
+        }),
+      );
+      const listener = vi.fn();
+      user.addEventListener('userJwtInvalidated', listener);
+      user.removeEventListener('userJwtInvalidated', listener);
+
+      reject(new Error('bridge failed'));
+      await vi.waitFor(() => {
+        expect(errorSpy).toHaveBeenCalledWith(
+          '[OneSignal] userJwtInvalidated: bridge listener failed',
+          expect.any(Error),
+        );
+      });
+      expect(mockPlugin.addUserJwtInvalidatedListener).not.toHaveBeenCalled();
+      errorSpy.mockRestore();
+    });
+
+    test('should subscribe again after the bridge listener fails', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const error = new Error('bridge failed');
+      mockPlugin.addListener.mockRejectedValueOnce(error);
 
       user.addEventListener('userJwtInvalidated', vi.fn());
       await vi.waitFor(() => {
-        expect(remove).toHaveBeenCalledTimes(1);
+        expect(errorSpy).toHaveBeenCalledWith(
+          '[OneSignal] userJwtInvalidated: bridge listener failed',
+          error,
+        );
       });
+      expect(mockPlugin.addUserJwtInvalidatedListener).not.toHaveBeenCalled();
 
       user.addEventListener('userJwtInvalidated', vi.fn());
       expect(mockPlugin.addListener).toHaveBeenCalledTimes(2);
       await vi.waitFor(() => {
-        expect(mockPlugin.addUserJwtInvalidatedListener).toHaveBeenCalledTimes(2);
+        expect(mockPlugin.addUserJwtInvalidatedListener).toHaveBeenCalledTimes(1);
       });
       errorSpy.mockRestore();
     });

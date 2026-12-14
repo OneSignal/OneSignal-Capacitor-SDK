@@ -82,8 +82,8 @@ class OneSignalCapacitorPlugin : Plugin(),
         private fun locationUsable() = usable(locationAvailable, "OneSignal.Location", "ONESIGNAL_DISABLE_LOCATION")
 
         // Process-wide: Android only delivers to listeners registered when the 401 lands and never
-        // replays, so the listener and held events must outlive any one plugin instance. Holding the
-        // latest event per user until JS subscribes matches the iOS SDK's replay.
+        // replays, so the listener and the ids must outlive any one plugin instance. An id stays
+        // until a token is stored and is replayed to every JS subscribe, like the iOS SDK's asks.
         private val jwtInvalidatedLock = Any()
         private val pendingJwtInvalidated = LinkedHashSet<String>()
         private var jwtInvalidatedReceiver: OneSignalCapacitorPlugin? = null
@@ -96,12 +96,11 @@ class OneSignalCapacitorPlugin : Plugin(),
                     override fun onUserJwtInvalidated(event: UserJwtInvalidatedEvent) {
                         synchronized(jwtInvalidatedLock) {
                             // A page reload drops JS listeners (Capacitor 7.3+) but keeps this plugin instance.
+                            pendingJwtInvalidated.add(event.externalId)
                             val receiver = jwtInvalidatedReceiver
-                            if (receiver == null || !receiver.hasJwtInvalidatedListeners()) {
-                                pendingJwtInvalidated.add(event.externalId)
-                                return
+                            if (receiver != null && receiver.hasJwtInvalidatedListeners()) {
+                                receiver.sendUserJwtInvalidated(event.externalId)
                             }
-                            receiver.sendUserJwtInvalidated(event.externalId)
                         }
                     }
                 }
@@ -110,7 +109,6 @@ class OneSignalCapacitorPlugin : Plugin(),
                 } catch (e: IllegalStateException) {
                     // Native throws until init has started or after it failed; a later init or
                     // subscribe registers instead.
-                    Logging.debug("userJwtInvalidated: listener registers once OneSignal is initialized")
                     return
                 }
                 jwtInvalidatedListener = listener
@@ -204,6 +202,7 @@ class OneSignalCapacitorPlugin : Plugin(),
         // activity (effect re-runs, hot reload). Listeners are detached in
         // handleOnDestroy and the next plugin instance starts fresh.
         if (initialized) {
+            registerUserJwtInvalidatedListener()
             call.resolve()
             return
         }
@@ -281,13 +280,14 @@ class OneSignalCapacitorPlugin : Plugin(),
     fun addUserJwtInvalidatedListener(call: PluginCall) {
         // Covers apps that initialize natively and never call initialize() from JS.
         registerUserJwtInvalidatedListener()
-        // Flushed under the lock so a concurrent invalidation can't overtake older held ones.
-        synchronized(jwtInvalidatedLock) {
+        // Sent under the lock so a concurrent invalidation can't overtake older ones.
+        val registered = synchronized(jwtInvalidatedLock) {
             jwtInvalidatedReceiver = this
             pendingJwtInvalidated.forEach(::sendUserJwtInvalidated)
-            pendingJwtInvalidated.clear()
+            jwtInvalidatedListener != null
         }
-        call.resolve()
+        // The receiver stays set, so delivery starts once initialize() registers.
+        if (registered) call.resolve() else call.reject("OneSignal is not initialized; registers on initialize()")
     }
 
     private fun hasJwtInvalidatedListeners() = hasListeners("userJwtInvalidated")

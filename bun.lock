@@ -14,8 +14,12 @@
         "vite-plus": "1.5.1",
       },
       "peerDependencies": {
+        "@capacitor/android": ">=7.3.0",
         "@capacitor/core": ">=7.3.0",
       },
+      "optionalPeers": [
+        "@capacitor/android",
+      ],
     },
   },
   "overrides": {
