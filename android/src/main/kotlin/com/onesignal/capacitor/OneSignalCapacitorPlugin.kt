@@ -251,7 +251,7 @@ class OneSignalCapacitorPlugin : Plugin(),
         val externalId = call.getString("externalId")
         val jwt = call.getString("jwt")
         OneSignal.login(externalId, jwt)
-        if (externalId != null && !jwt.isNullOrEmpty()) clearPendingJwtInvalidated(externalId)
+        if (externalId != null && jwt != null && !isUnusable(jwt)) clearPendingJwtInvalidated(externalId)
         call.resolve()
     }
 
@@ -281,13 +281,12 @@ class OneSignalCapacitorPlugin : Plugin(),
         // Covers apps that initialize natively and never call initialize() from JS.
         registerUserJwtInvalidatedListener()
         // Sent under the lock so a concurrent invalidation can't overtake older ones.
-        val registered = synchronized(jwtInvalidatedLock) {
+        // Resolves even before init: the receiver stays set and initialize() registers the listener.
+        synchronized(jwtInvalidatedLock) {
             jwtInvalidatedReceiver = this
             pendingJwtInvalidated.forEach(::sendUserJwtInvalidated)
-            jwtInvalidatedListener != null
         }
-        // The receiver stays set, so delivery starts once initialize() registers.
-        if (registered) call.resolve() else call.reject("OneSignal is not initialized; registers on initialize()")
+        call.resolve()
     }
 
     private fun hasJwtInvalidatedListeners() = hasListeners("userJwtInvalidated")
