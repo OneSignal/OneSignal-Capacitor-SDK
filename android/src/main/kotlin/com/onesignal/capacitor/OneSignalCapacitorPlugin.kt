@@ -250,7 +250,13 @@ class OneSignalCapacitorPlugin : Plugin(),
     fun login(call: PluginCall) {
         val externalId = call.getString("externalId")
         val jwt = call.getString("jwt")
-        OneSignal.login(externalId, jwt)
+        try {
+            OneSignal.login(externalId, jwt)
+        } catch (e: IllegalStateException) {
+            // Thrown before init has started or after it failed. Capacitor would rethrow it and crash.
+            call.reject(e.message, e)
+            return
+        }
         if (externalId != null && jwt != null && !isUnusable(jwt)) clearPendingJwtInvalidated(externalId)
         call.resolve()
     }

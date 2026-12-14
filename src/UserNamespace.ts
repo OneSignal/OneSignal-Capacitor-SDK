@@ -193,7 +193,7 @@ export default class User implements OneSignalUserAPI {
   /**
    * Add a callback for a User event.
    * - `change`: the OneSignal User state changed.
-   * - `userJwtInvalidated`: the JWT for `externalId` was rejected or expired. Fetch a fresh one from your backend and pass it to `OneSignal.updateUserJwt`.
+   * - `userJwtInvalidated`: the SDK needs a JWT for `externalId`, because the current one was rejected or expired, or on iOS because a login gave none. Fetch a fresh one from your backend and pass it to `OneSignal.updateUserJwt`.
    * Each event shares one bridge subscription per namespace instance; later subscribers append
    * to the local list to avoid orphaned bridge handlers across hot-reload cycles. For
    * `userJwtInvalidated` it is released when the last listener is removed or the bridge
