@@ -382,6 +382,19 @@ describe('User', () => {
       expect(first).not.toHaveBeenCalled();
     });
 
+    test('should not tell native when the last listener is removed before subscribing', async () => {
+      const remove = vi.fn();
+      mockPlugin.addListener.mockResolvedValueOnce({ remove });
+      const listener = vi.fn();
+      user.addEventListener('userJwtInvalidated', listener);
+      user.removeEventListener('userJwtInvalidated', listener);
+
+      await vi.waitFor(() => {
+        expect(remove).toHaveBeenCalledTimes(1);
+      });
+      expect(mockPlugin.addUserJwtInvalidatedListener).not.toHaveBeenCalled();
+    });
+
     test('should register again after a failed registration', async () => {
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
       const remove = vi.fn();

@@ -1,9 +1,11 @@
 package com.onesignal.capacitor
 
+import android.webkit.WebView
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
+import com.getcapacitor.WebViewListener
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.onesignal.IUserJwtInvalidatedListener
 import com.onesignal.OneSignal
@@ -110,11 +112,15 @@ class OneSignalCapacitorPlugin : Plugin(),
                 } catch (e: IllegalStateException) {
                     // Native throws until init has started or after it failed; a later init or
                     // subscribe registers instead.
+                    Logging.debug("userJwtInvalidated: listener registers once OneSignal is initialized")
                     return
                 }
                 jwtInvalidatedListener = listener
             }
         }
+
+        // Native treats a NUL as missing and stores nothing.
+        private fun isUnusable(value: String) = value.isEmpty() || '\u0000' in value
 
         private fun clearPendingJwtInvalidated(externalId: String) {
             synchronized(jwtInvalidatedLock) { pendingJwtInvalidated.remove(externalId) }
@@ -170,6 +176,21 @@ class OneSignalCapacitorPlugin : Plugin(),
         }
     }
 
+    // Capacitor before 7.3 keeps plugin listeners across a page reload, so hasListeners can't tell
+    // that the new page hasn't subscribed yet. Park events until it does.
+    private val pageListener = object : WebViewListener() {
+        override fun onPageStarted(webView: WebView?) {
+            synchronized(jwtInvalidatedLock) {
+                if (jwtInvalidatedReceiver === this@OneSignalCapacitorPlugin) jwtInvalidatedReceiver = null
+            }
+        }
+    }
+
+    override fun load() {
+        super.load()
+        bridge.addWebViewListener(pageListener)
+    }
+
     override fun handleOnDestroy() {
         // Detach this dead plugin instance so the next plugin instance can
         // receive events; otherwise the SDK keeps firing on this stale
@@ -185,6 +206,7 @@ class OneSignalCapacitorPlugin : Plugin(),
                 OneSignal.InAppMessages.removeClickListener(this)
             }
         }
+        bridge.removeWebViewListener(pageListener)
         synchronized(jwtInvalidatedLock) {
             if (jwtInvalidatedReceiver === this) jwtInvalidatedReceiver = null
         }
@@ -256,13 +278,19 @@ class OneSignalCapacitorPlugin : Plugin(),
     fun updateUserJwt(call: PluginCall) {
         val externalId = call.getString("externalId")
         val token = call.getString("token")
-        // Native ignores a blank token, so keep any held invalidation for this user.
-        if (externalId.isNullOrEmpty() || token.isNullOrEmpty()) {
-            Logging.error("updateUserJwt: externalId and token must be non-empty", null)
+        // Native ignores these, so keep any held invalidation for this user.
+        if (externalId == null || token == null || isUnusable(externalId) || isUnusable(token)) {
+            Logging.error("updateUserJwt: externalId and token must be non-empty with no NUL", null)
             call.resolve()
             return
         }
-        OneSignal.updateUserJwt(externalId, token)
+        try {
+            OneSignal.updateUserJwt(externalId, token)
+        } catch (e: IllegalStateException) {
+            // Thrown before init has started or after it failed. Capacitor would rethrow it and crash.
+            call.reject(e.message, e)
+            return
+        }
         clearPendingJwtInvalidated(externalId)
         call.resolve()
     }

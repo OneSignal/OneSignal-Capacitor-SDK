@@ -194,9 +194,10 @@ export default class User implements OneSignalUserAPI {
    * Add a callback for a User event.
    * - `change`: the OneSignal User state changed.
    * - `userJwtInvalidated`: the JWT for `externalId` was rejected or expired. Fetch a fresh one from your backend and pass it to `OneSignal.updateUserJwt`.
-   * The bridge subscription is registered once per event per namespace instance;
-   * subsequent subscribers append to the local list to avoid orphaned bridge handlers
-   * across hot-reload cycles.
+   * Each event shares one bridge subscription per namespace instance; later subscribers append
+   * to the local list to avoid orphaned bridge handlers across hot-reload cycles. For
+   * `userJwtInvalidated` it is released when the last listener is removed or registration
+   * fails, and registered again on the next add.
    */
   addEventListener<K extends UserEventName>(
     event: K,
@@ -222,7 +223,11 @@ export default class User implements OneSignalUserAPI {
         this._jwtInvalidatedListenerHandle = handle;
         // Native delivers held invalidations once told a JS listener exists, so subscribe first.
         handle
-          .then(() => this._plugin.addUserJwtInvalidatedListener())
+          .then(() => {
+            // Skip if the last listener was removed meanwhile, so native keeps holding events.
+            if (this._jwtInvalidatedListenerHandle !== handle) return;
+            return this._plugin.addUserJwtInvalidatedListener();
+          })
           .catch((error: unknown) => {
             console.error(
               '[OneSignal] userJwtInvalidated: native listener registration failed',
