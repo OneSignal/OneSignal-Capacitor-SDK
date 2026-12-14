@@ -64,6 +64,33 @@ describe('OneSignalPlugin', () => {
     expect(mockPlugin.login).toHaveBeenCalledWith({ externalId: null });
   });
 
+  test('should pass the JWT to native login when provided', async () => {
+    await plugin.login('test-user-123', 'test-jwt');
+
+    expect(mockPlugin.login).toHaveBeenCalledWith({ externalId: 'test-user-123', jwt: 'test-jwt' });
+  });
+
+  test('should omit an empty JWT from native login', async () => {
+    await plugin.login('test-user-123', '');
+
+    expect(mockPlugin.login).toHaveBeenCalledWith({ externalId: 'test-user-123' });
+  });
+
+  test('should call plugin for updateUserJwt', async () => {
+    await plugin.updateUserJwt('test-user-123', 'test-jwt');
+
+    expect(mockPlugin.updateUserJwt).toHaveBeenCalledWith({
+      externalId: 'test-user-123',
+      token: 'test-jwt',
+    });
+  });
+
+  test('should forward blank updateUserJwt arguments to native', async () => {
+    await plugin.updateUserJwt('', null as unknown as string);
+
+    expect(mockPlugin.updateUserJwt).toHaveBeenCalledWith({ externalId: '', token: null });
+  });
+
   test('should call plugin for logout', async () => {
     await plugin.logout();
 
