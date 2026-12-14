@@ -92,8 +92,9 @@ const HomeScreen: React.FC<Props> = ({ onNextScreen }) => {
               externalUserId={os.externalUserId}
               language={os.language}
               onLanguageChange={(value) => os.setLanguage(value)}
-              onLogin={(value) => os.loginUser(value)}
+              onLogin={(value, jwt) => os.loginUser(value, jwt)}
               onLogout={() => os.logoutUser()}
+              onUpdateUserJwt={os.updateUserJwt}
             />
 
             <PushSection
