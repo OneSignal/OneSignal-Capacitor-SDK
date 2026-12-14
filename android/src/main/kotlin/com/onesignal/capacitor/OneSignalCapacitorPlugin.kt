@@ -115,7 +115,7 @@ class OneSignalCapacitorPlugin : Plugin(),
             }
         }
 
-        // Native treats a NUL as missing and stores nothing.
+        // A token with a NUL is never valid: updateUserJwt drops it, and login stores one that will 401.
         private fun isUnusable(value: String) = value.isEmpty() || '\u0000' in value
 
         private fun clearPendingJwtInvalidated(externalId: String) {
