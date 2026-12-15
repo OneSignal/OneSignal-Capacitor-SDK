@@ -172,7 +172,7 @@ The demo reads these Vite env vars at build time:
 - Rows: External ID (copyable), Language.
 - Language is an `IonSelect` (`interface="popover"`, test id `user_language_dropdown`) with "Device Default" (code `''`) first, then the same language list as the Android/iOS demos. Selecting calls `OneSignal.User.setLanguage(code)`; the empty code resets the SDK to the device locale language. The selected value is right-aligned next to the arrow and the popover is capped at 320px (`.language-popover`).
 - Login and logout reset the picker to Device Default by clearing the cached value only. They don't call `setLanguage`, since `''` sends the device language and would overwrite the user's backend value.
-- The JWT UI always shows; this demo has no `SHOW_JWT` flag. Login takes an optional JWT (`OneSignal.login(externalId, jwt)`), Update User JWT calls `OneSignal.updateUserJwt(externalId, token)` and refetches the user, and a `userJwtInvalidated` listener registered at startup logs `JWT invalidated: {externalId}`.
+- The JWT UI always shows; this demo has no `SHOW_JWT` flag. Login takes an optional JWT (`OneSignal.login(externalId, jwt)`), Update User JWT calls `OneSignal.updateUserJwt(externalId, token)` and refetches the user (skipped while the user has no OneSignal ID, as after a login whose Create User was held on a 401; the user change listener fetches once native sends it), and a `userJwtInvalidated` listener registered at startup logs `JWT invalidated: {externalId}`.
 
 ### Push Section
 

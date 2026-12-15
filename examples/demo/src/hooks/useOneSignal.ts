@@ -445,7 +445,9 @@ export function useOneSignal(): UseOneSignalReturn {
     // Only one token is cached, and it belongs to the logged-in user.
     if (targetExternalUserId !== preferences.getExternalUserId()) return;
     preferences.setJwt(token);
-    await fetchUserDataFromApi();
+    // A user whose Create User is still held has no OneSignal ID; the user change listener
+    // fetches once native sends it.
+    if (await OneSignal.User.getOnesignalId()) await fetchUserDataFromApi();
   };
 
   const setConsentRequired = async (required: boolean) => {
