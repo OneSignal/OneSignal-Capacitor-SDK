@@ -173,7 +173,7 @@ export function useOneSignal(): UseOneSignalReturn {
 
   const requestSequenceRef = useRef(0);
 
-  const fetchUserDataFromApi = useCallback(async () => {
+  const fetchUserDataFromApi = useCallback(async (replace = false) => {
     const requestId = requestSequenceRef.current + 1;
     requestSequenceRef.current = requestId;
     setIsLoading(true);
@@ -199,10 +199,17 @@ export function useOneSignal(): UseOneSignalReturn {
 
       if (requestSequenceRef.current !== requestId) return;
 
-      setAliasesList((prev) => mergePairs(prev, userData.aliases));
-      setTagsList((prev) => mergePairs(prev, userData.tags));
-      setEmailsList((prev) => mergeUnique(prev, userData.emails));
-      setSmsNumbersList((prev) => mergeUnique(prev, userData.smsNumbers));
+      if (replace) {
+        setAliasesList(Object.entries(userData.aliases));
+        setTagsList(Object.entries(userData.tags));
+        setEmailsList(userData.emails);
+        setSmsNumbersList(userData.smsNumbers);
+      } else {
+        setAliasesList((prev) => mergePairs(prev, userData.aliases));
+        setTagsList((prev) => mergePairs(prev, userData.tags));
+        setEmailsList((prev) => mergeUnique(prev, userData.emails));
+        setSmsNumbersList((prev) => mergeUnique(prev, userData.smsNumbers));
+      }
       setExternalUserId(externalId ?? userData.externalId);
     } catch (err) {
       console.error(`Fetch user error: ${String(err)}`);
@@ -393,10 +400,11 @@ export function useOneSignal(): UseOneSignalReturn {
   const loginUser = async (nextExternalUserId: string, jwt?: string) => {
     if (nextExternalUserId === preferences.getExternalUserId()) {
       // Same user: native emits no user change and keeps its token when none is passed.
-      void OneSignal.login(nextExternalUserId, jwt);
       if (jwt) preferences.setJwt(jwt);
+      void OneSignal.login(nextExternalUserId, jwt);
+      resetLanguagePicker();
       log.info(`Logged in as: ${nextExternalUserId}`);
-      await fetchUserDataFromApi();
+      await fetchUserDataFromApi(true);
       return;
     }
 
@@ -405,9 +413,10 @@ export function useOneSignal(): UseOneSignalReturn {
     setIsLoading(true);
 
     try {
-      void OneSignal.login(nextExternalUserId, jwt);
+      // fetchUserDataFromApi reads these back, and the user change can arrive right after login.
       preferences.setExternalUserId(nextExternalUserId);
       preferences.setJwt(jwt ?? null);
+      void OneSignal.login(nextExternalUserId, jwt);
       setExternalUserId(nextExternalUserId);
       resetLanguagePicker();
       log.info(`Logged in as: ${nextExternalUserId}`);
@@ -445,7 +454,9 @@ export function useOneSignal(): UseOneSignalReturn {
     // Only one token is cached, and it belongs to the logged-in user.
     if (targetExternalUserId !== preferences.getExternalUserId()) return;
     preferences.setJwt(token);
-    await fetchUserDataFromApi();
+    // A user whose Create User is still held has no OneSignal ID; the user change listener
+    // fetches once native sends it.
+    if (await OneSignal.User.getOnesignalId()) await fetchUserDataFromApi(true);
   };
 
   const setConsentRequired = async (required: boolean) => {
