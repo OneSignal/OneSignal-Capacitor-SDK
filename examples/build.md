@@ -144,11 +144,11 @@ if (storedExternalUserId) {
 
 ### Preferences
 
-`PreferencesService` (singleton, `src/services/PreferencesService.ts`) wraps `localStorage` for consent, IAM paused, location shared, external user id, JWT, and language. The JWT from Login and Update User JWT is cached for the signed user fetch (`GET /users/by/external_id/{id}` with `Authorization: Bearer`) and cleared on logout. The language code is cached for display only; it is not re-sent at launch because the SDK keeps its own language across launches. App ID is read from `.env` (`VITE_ONESIGNAL_APP_ID`), not from preferences.
+`PreferencesService` (singleton, `src/services/PreferencesService.ts`) wraps `localStorage` for consent, IAM paused, location shared, external user id, JWT, and language. The JWT from Login and Update User JWT is cached for the signed user fetch (`GET /users/by/external_id/{id}` with `Authorization: Bearer`) and cleared on logout. Login writes the external id and JWT before calling `OneSignal.login`, since the user change can arrive right after and its fetch reads them back. The language code is cached for display only; it is not re-sent at launch because the SDK keeps its own language across launches. App ID is read from `.env` (`VITE_ONESIGNAL_APP_ID`), not from preferences.
 
 ### List merging
 
-`mergePairs` and `mergeUnique` helpers in the hook merge REST results into existing in-memory lists so locally-added entries that have not yet round-tripped through the API are preserved.
+`mergePairs` and `mergeUnique` helpers in the hook merge REST results into existing in-memory lists so locally-added entries that have not yet round-tripped through the API are preserved. A same-user login and Update User JWT for the current user replace the lists from the response instead.
 
 ### Environment variables
 
@@ -171,7 +171,7 @@ The demo reads these Vite env vars at build time:
 
 - Rows: External ID (copyable), Language.
 - Language is an `IonSelect` (`interface="popover"`, test id `user_language_dropdown`) with "Device Default" (code `''`) first, then the same language list as the Android/iOS demos. Selecting calls `OneSignal.User.setLanguage(code)`; the empty code resets the SDK to the device locale language. The selected value is right-aligned next to the arrow and the popover is capped at 320px (`.language-popover`).
-- Login and logout reset the picker to Device Default by clearing the cached value only. They don't call `setLanguage`, since `''` sends the device language and would overwrite the user's backend value.
+- Login (including a same-user login) and logout reset the picker to Device Default by clearing the cached value only. They don't call `setLanguage`, since `''` sends the device language and would overwrite the user's backend value.
 - The JWT UI always shows; this demo has no `SHOW_JWT` flag. Login takes an optional JWT (`OneSignal.login(externalId, jwt)`), Update User JWT calls `OneSignal.updateUserJwt(externalId, token)` and refetches the user (skipped while the user has no OneSignal ID, as after a login whose Create User was held on a 401; the user change listener fetches once native sends it), and a `userJwtInvalidated` listener registered at startup logs `JWT invalidated: {externalId}`.
 
 ### Push Section
