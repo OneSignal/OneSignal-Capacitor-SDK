@@ -212,7 +212,7 @@ export function useOneSignal(): UseOneSignalReturn {
       }
       setExternalUserId(externalId ?? userData.externalId);
     } catch (err) {
-      console.error(`Fetch user error: ${String(err)}`);
+      log.error(`Fetch user error: ${String(err)}`);
     } finally {
       if (requestSequenceRef.current === requestId) {
         setIsLoading(false);
@@ -404,7 +404,8 @@ export function useOneSignal(): UseOneSignalReturn {
       void OneSignal.login(nextExternalUserId, jwt);
       resetLanguagePicker();
       log.info(`Logged in as: ${nextExternalUserId}`);
-      await fetchUserDataFromApi(true);
+      if (await OneSignal.User.getOnesignalId()) await fetchUserDataFromApi(true);
+      else setIsLoading(false);
       return;
     }
 
@@ -457,6 +458,7 @@ export function useOneSignal(): UseOneSignalReturn {
     // A user whose Create User is still held has no OneSignal ID; the user change listener
     // fetches once native sends it.
     if (await OneSignal.User.getOnesignalId()) await fetchUserDataFromApi(true);
+    else setIsLoading(false);
   };
 
   const setConsentRequired = async (required: boolean) => {
