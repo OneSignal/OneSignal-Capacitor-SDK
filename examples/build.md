@@ -148,7 +148,7 @@ if (storedExternalUserId) {
 
 ### List merging
 
-`mergePairs` and `mergeUnique` helpers in the hook merge REST results into existing in-memory lists so locally-added entries that have not yet round-tripped through the API are preserved. A same-user login and Update User JWT for the current user replace the lists from the response instead.
+`mergePairs` and `mergeUnique` helpers in the hook merge REST results into existing in-memory lists so locally-added entries that have not yet round-tripped through the API are preserved. Refetches merge too: writes held while the JWT was invalid can still be queued when the GET returns, and replacing would drop them until the next login.
 
 ### Environment variables
 
@@ -172,7 +172,7 @@ The demo reads these Vite env vars at build time:
 - Rows: External ID (copyable), Language.
 - Language is an `IonSelect` (`interface="popover"`, test id `user_language_dropdown`) with "Device Default" (code `''`) first, then the same language list as the Android/iOS demos. Selecting calls `OneSignal.User.setLanguage(code)`; the empty code resets the SDK to the device locale language. The selected value is right-aligned next to the arrow and the popover is capped at 320px (`.language-popover`).
 - Login (including a same-user login) and logout reset the picker to Device Default by clearing the cached value only. They don't call `setLanguage`, since `''` sends the device language and would overwrite the user's backend value.
-- The JWT UI always shows; this demo has no `SHOW_JWT` flag. Login takes an optional JWT (`OneSignal.login(externalId, jwt)`), Update User JWT calls `OneSignal.updateUserJwt(externalId, token)` and refetches the user (skipped while the user has no OneSignal ID, as after a login whose Create User was held on a 401; the user change listener fetches once native sends it, and the loading spinner is cleared), a same-user login likewise skips the refetch and clears the spinner when the user has no OneSignal ID, a failed user fetch logs `Fetch user by {external_id|onesignal_id} {id} failed: {status}` (or `error: {err}`) to the on-screen log and never logs the bearer token, and a `userJwtInvalidated` listener registered at startup logs `JWT invalidated: {externalId}`.
+- The JWT UI always shows; this demo has no `SHOW_JWT` flag. Login takes an optional JWT (`OneSignal.login(externalId, jwt)`), Update User JWT calls `OneSignal.updateUserJwt(externalId, token)` and refetches the user, a login with a JWT and a same-user login fetch right away (the signed `external_id` lookup needs no OneSignal ID, so a returning user loads even when iOS sends no user change; a 404 from it, while Create User is still held, is logged as info and the user change listener fetches once native sends it), `userJwtInvalidated` for the current user clears the loading spinner, a failed user fetch logs `Fetch user by {external_id|onesignal_id} {id} failed: {status}` (or `error: {err}`) to the on-screen log and never logs the bearer token, and a `userJwtInvalidated` listener registered at startup logs `JWT invalidated: {externalId}`.
 
 ### Push Section
 
