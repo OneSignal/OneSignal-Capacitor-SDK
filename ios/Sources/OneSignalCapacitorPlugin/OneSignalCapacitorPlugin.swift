@@ -82,7 +82,9 @@ public class OneSignalCapacitorPlugin: CAPPlugin, CAPBridgedPlugin {
 
     // The SDK holds JWT-invalidated listeners weakly, so this strong ref keeps it alive.
     // Kept apart from listenerProxy because JS may subscribe before initialize().
+    // Guarded by jwtInvalidatedProxyLock: set on the plugin queue, read on main.
     private var jwtInvalidatedProxy: OneSignalListenerProxy?
+    private let jwtInvalidatedProxyLock = NSLock()
 
     // OneSignalFramework looks up this class name to find the module. Without it,
     // every OneSignal.InAppMessages access logs a "not found" warning.
@@ -197,16 +199,33 @@ public class OneSignalCapacitorPlugin: CAPPlugin, CAPBridgedPlugin {
 
     // Registered on JS subscribe rather than at initialize(): native replays pending invalidations
     // to a newly added listener, so the bridge holds no events of its own. Re-added on every
-    // subscribe because a page reload drops JS listeners while this proxy stays registered.
+    // subscribe because a page reload drops JS listeners while the native listener stays.
+    // Native replays asynchronously and removing a listener doesn't cancel a replay already
+    // queued for it, so each subscribe gets a new proxy and replays to an old one are dropped.
+    // Otherwise a quick subscribe, unsubscribe, subscribe delivers the same ask twice.
     @objc func addUserJwtInvalidatedListener(_ call: CAPPluginCall) {
-        if let jwtInvalidatedProxy = jwtInvalidatedProxy {
-            OneSignal.removeUserJwtInvalidatedListener(jwtInvalidatedProxy)
-        }
-        let proxy = jwtInvalidatedProxy ?? OneSignalListenerProxy()
+        let proxy = OneSignalListenerProxy()
         proxy.owner = self
+        jwtInvalidatedProxyLock.lock()
+        let previous = jwtInvalidatedProxy
         jwtInvalidatedProxy = proxy
+        jwtInvalidatedProxyLock.unlock()
+        if let previous = previous {
+            OneSignal.removeUserJwtInvalidatedListener(previous)
+        }
         OneSignal.addUserJwtInvalidatedListener(proxy)
         call.resolve()
+    }
+
+    fileprivate func onUserJwtInvalidated(
+        event: OSUserJwtInvalidatedEvent,
+        from proxy: OneSignalListenerProxy
+    ) {
+        jwtInvalidatedProxyLock.lock()
+        let isCurrent = jwtInvalidatedProxy === proxy
+        jwtInvalidatedProxyLock.unlock()
+        guard isCurrent else { return }
+        onUserJwtInvalidated(event: event)
     }
 
     @objc func logout(_ call: CAPPluginCall) {
@@ -778,7 +797,7 @@ final class OneSignalListenerProxy: NSObject,
     weak var owner: OneSignalCapacitorPlugin?
 
     public func onUserJwtInvalidated(event: OSUserJwtInvalidatedEvent) {
-        owner?.onUserJwtInvalidated(event: event)
+        owner?.onUserJwtInvalidated(event: event, from: self)
     }
 
     public func onNotificationPermissionDidChange(_ permission: Bool) {
