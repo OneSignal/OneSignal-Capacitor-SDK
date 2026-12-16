@@ -10,7 +10,9 @@ export const API_KEY = import.meta.env.VITE_ONESIGNAL_API_KEY as string | undefi
 const ANDROID_CHANNEL_ID = import.meta.env.VITE_ONESIGNAL_ANDROID_CHANNEL_ID as string | undefined;
 const DEFAULT_ANDROID_CHANNEL_ID = 'b3b015d9-c050-4042-8548-dcc34aa44aa4';
 
-function describeLookup(lookup: { onesignalId: string } | { externalId: string }): string {
+export type UserLookup = { onesignalId: string } | { externalId: string; jwt: string };
+
+function describeLookup(lookup: UserLookup): string {
   return 'externalId' in lookup
     ? `external_id ${lookup.externalId}`
     : `onesignal_id ${lookup.onesignalId}`;
@@ -187,9 +189,7 @@ class OneSignalApiService {
   }
 
   /** A JWT selects the signed external_id lookup that Identity Verification apps require. */
-  async fetchUser(
-    lookup: { onesignalId: string } | { externalId: string; jwt: string },
-  ): Promise<UserData | null> {
+  async fetchUser(lookup: UserLookup): Promise<UserData | null> {
     try {
       const base = `https://api.onesignal.com/apps/${this.appId}/users/by`;
       const { url, headers } =
