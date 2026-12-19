@@ -102,7 +102,7 @@ export interface OneSignalUserAPI {
   /**
    * Add a listener for a User event.
    * - `change`: the OneSignal user state changed.
-   * - `userJwtInvalidated`: the SDK needs a JWT for `externalId`, because the current one was rejected or expired, or on iOS because a login gave none. Fetch a fresh one from your backend and pass it to `OneSignal.updateUserJwt`.
+   * - `userJwtInvalidated`: the SDK needs a JWT for `externalId`, because the current one was rejected or expired, or a login gave none. Fetch a fresh one from your backend and pass it to `OneSignal.updateUserJwt`.
    */
   addEventListener<K extends UserEventName>(
     event: K,
