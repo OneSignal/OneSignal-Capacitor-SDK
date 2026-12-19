@@ -161,7 +161,7 @@ class OneSignalCapacitorPlugin : Plugin(),
         }
 
         OneSignalWrapper.sdkType = "capacitor"
-        OneSignalWrapper.sdkVersion = "010300"
+        OneSignalWrapper.sdkVersion = "010301"
         val appId = call.getString("appId")
         OneSignal.initWithContext(context, appId)
 

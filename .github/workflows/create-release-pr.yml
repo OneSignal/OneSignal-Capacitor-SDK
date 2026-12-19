@@ -80,7 +80,7 @@ jobs:
   # Capacitor plugin: bump npm version + optional native SDK pins
   update_version:
     needs: [determine_version, prep]
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     outputs:
       capacitor_from: ${{ steps.current_versions.outputs.capacitor_from }}
       ios_from: ${{ steps.current_versions.outputs.ios_from }}
@@ -138,7 +138,7 @@ jobs:
           fi
 
           # Update Android SDK version in the version catalog
-          sed -i '' -E "s/^(onesignal[[:space:]]*=[[:space:]]*\")[0-9.]+(\".*)$/\1${VERSION}\2/" android/gradle/libs.versions.toml
+          sed -i -E "s/^(onesignal[[:space:]]*=[[:space:]]*\")[0-9.]+(\".*)$/\1${VERSION}\2/" android/gradle/libs.versions.toml
           echo "✓ Updated android/gradle/libs.versions.toml with Android SDK ${VERSION}"
 
           # Only commit if there are changes
@@ -160,7 +160,7 @@ jobs:
             exit 1
           fi
 
-          sed -i '' -E "s|(OneSignal-XCFramework\", from: \")[^\"]+|\1${VERSION}|" Package.swift
+          sed -i -E "s|(OneSignal-XCFramework\", from: \")[^\"]+|\1${VERSION}|" Package.swift
           if ! grep -q "OneSignal-XCFramework\", from: \"${VERSION}\"" Package.swift; then
             echo "::error::Failed to update iOS SDK version in Package.swift to ${VERSION}"
             exit 1
@@ -185,10 +185,10 @@ jobs:
           npm pkg set version="$NEW_VERSION"
 
           # Update Android wrapper version
-          sed -i '' "s/OneSignalWrapper\.sdkVersion = \"[^\"]*\"/OneSignalWrapper.sdkVersion = \"$WRAPPER_VERSION\"/g" android/src/main/kotlin/com/onesignal/capacitor/OneSignalCapacitorPlugin.kt
+          sed -i "s/OneSignalWrapper\.sdkVersion = \"[^\"]*\"/OneSignalWrapper.sdkVersion = \"$WRAPPER_VERSION\"/g" android/src/main/kotlin/com/onesignal/capacitor/OneSignalCapacitorPlugin.kt
 
           # Update iOS wrapper version
-          sed -i '' "s/OneSignalWrapper\.sdkVersion = \"[^\"]*\"/OneSignalWrapper.sdkVersion = \"$WRAPPER_VERSION\"/g" ios/Sources/OneSignalCapacitorPlugin/OneSignalCapacitorPlugin.swift
+          sed -i "s/OneSignalWrapper\.sdkVersion = \"[^\"]*\"/OneSignalWrapper.sdkVersion = \"$WRAPPER_VERSION\"/g" ios/Sources/OneSignalCapacitorPlugin/OneSignalCapacitorPlugin.swift
 
           # Only commit if there are changes
           git add -A
