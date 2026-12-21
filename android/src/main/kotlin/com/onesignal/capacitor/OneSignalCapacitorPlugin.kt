@@ -56,10 +56,6 @@ class OneSignalCapacitorPlugin : Plugin(),
             false
         }
 
-        private val inAppMessagesAvailable: Boolean by lazy {
-            moduleAvailable("com.onesignal.inAppMessages.InAppMessagesModule")
-        }
-
         private val locationAvailable: Boolean by lazy {
             moduleAvailable("com.onesignal.location.LocationModule")
         }
@@ -73,9 +69,6 @@ class OneSignalCapacitorPlugin : Plugin(),
             }
             return available
         }
-
-        private fun inAppMessagesUsable() =
-            usable(inAppMessagesAvailable, "OneSignal.InAppMessages", "ONESIGNAL_DISABLE_IN_APP_MESSAGES")
 
         private fun locationUsable() = usable(locationAvailable, "OneSignal.Location", "ONESIGNAL_DISABLE_LOCATION")
     }
@@ -139,10 +132,8 @@ class OneSignalCapacitorPlugin : Plugin(),
             OneSignal.Notifications.removeClickListener(this)
             OneSignal.User.pushSubscription.removeObserver(pushSubscriptionObserver)
             OneSignal.User.removeObserver(userStateObserver)
-            if (inAppMessagesAvailable) {
-                OneSignal.InAppMessages.removeLifecycleListener(this)
-                OneSignal.InAppMessages.removeClickListener(this)
-            }
+            OneSignal.InAppMessages.removeLifecycleListener(this)
+            OneSignal.InAppMessages.removeClickListener(this)
         }
         notificationWillDisplayCache.clear()
         preventDefaultCache.clear()
@@ -177,10 +168,8 @@ class OneSignalCapacitorPlugin : Plugin(),
             OneSignal.Notifications.addClickListener(this)
             OneSignal.User.pushSubscription.addObserver(pushSubscriptionObserver)
             OneSignal.User.addObserver(userStateObserver)
-            if (inAppMessagesAvailable) {
-                OneSignal.InAppMessages.addLifecycleListener(this)
-                OneSignal.InAppMessages.addClickListener(this)
-            }
+            OneSignal.InAppMessages.addLifecycleListener(this)
+            OneSignal.InAppMessages.addClickListener(this)
             // Set last: a throw on the first access leaves nothing added, so the next init retries.
             listenersAdded = true
         }
@@ -605,7 +594,7 @@ class OneSignalCapacitorPlugin : Plugin(),
         }
         val triggers = mutableMapOf<String, String>()
         triggersObj.keys().forEach { key -> triggersObj.getString(key)?.let { triggers[key] = it } }
-        if (inAppMessagesUsable()) OneSignal.InAppMessages.addTriggers(triggers)
+        OneSignal.InAppMessages.addTriggers(triggers)
         call.resolve()
     }
 
@@ -619,28 +608,27 @@ class OneSignalCapacitorPlugin : Plugin(),
         for (i in 0 until keysArr.length()) {
             keys.add(keysArr.getString(i))
         }
-        if (inAppMessagesUsable()) OneSignal.InAppMessages.removeTriggers(keys)
+        OneSignal.InAppMessages.removeTriggers(keys)
         call.resolve()
     }
 
     @PluginMethod
     fun clearTriggers(call: PluginCall) {
-        if (inAppMessagesUsable()) OneSignal.InAppMessages.clearTriggers()
+        OneSignal.InAppMessages.clearTriggers()
         call.resolve()
     }
 
     @PluginMethod
     fun setPaused(call: PluginCall) {
         val pause = call.getBoolean("pause") ?: false
-        if (inAppMessagesUsable()) OneSignal.InAppMessages.paused = pause
+        OneSignal.InAppMessages.paused = pause
         call.resolve()
     }
 
     @PluginMethod
     fun isPaused(call: PluginCall) {
         val ret = JSObject()
-        // Excluded module means no in-app messages can show, matching the iOS SDK stub.
-        ret.put("paused", !inAppMessagesUsable() || OneSignal.InAppMessages.paused)
+        ret.put("paused", OneSignal.InAppMessages.paused)
         call.resolve(ret)
     }
 
