@@ -70,10 +70,10 @@ describe('OneSignalPlugin', () => {
     expect(mockPlugin.login).toHaveBeenCalledWith({ externalId: 'test-user-123', jwt: 'test-jwt' });
   });
 
-  test('should leave out a JWT containing a NUL', async () => {
+  test('should forward a JWT containing a NUL for native to handle', async () => {
     await plugin.login('test-user-123', 'a\u0000b');
 
-    expect(mockPlugin.login).toHaveBeenCalledWith({ externalId: 'test-user-123' });
+    expect(mockPlugin.login).toHaveBeenCalledWith({ externalId: 'test-user-123', jwt: 'a\u0000b' });
   });
 
   test('should omit an empty JWT from native login', async () => {
