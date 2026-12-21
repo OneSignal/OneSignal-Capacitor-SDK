@@ -1,7 +1,7 @@
 {
   "name": "@onesignal/capacitor-plugin",
   "version": "1.3.1",
-  "description": "OneSignal is a customer engagement platform for email, push, SMS, and in-app messages. This is the Capacitor plugin for OneSignal, with push notifications, in-app messages, and Live Activities.",
+  "description": "OneSignal is a customer engagement platform for email, push, SMS, and in-app messages. This plugin adds the OneSignal SDK to your Capacitor app.",
   "keywords": [
     "apns",
     "capacitor",
