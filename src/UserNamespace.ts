@@ -193,7 +193,7 @@ export default class User implements OneSignalUserAPI {
   /**
    * Add a callback for a User event.
    * - `change`: the OneSignal User state changed.
-   * - `userJwtInvalidated`: the SDK needs a JWT for `externalId`, because the current one was rejected or expired, or on iOS because a login gave none. Fetch a fresh one from your backend and pass it to `OneSignal.updateUserJwt`.
+   * - `userJwtInvalidated`: the SDK needs a JWT for `externalId`, because the current one was rejected or expired, or a login gave none. Fetch a fresh one from your backend and pass it to `OneSignal.updateUserJwt`.
    * Each event shares one bridge subscription per namespace instance; later subscribers append
    * to the local list to avoid orphaned bridge handlers across hot-reload cycles. For
    * `userJwtInvalidated` it is released when the last listener is removed or the bridge
@@ -221,12 +221,10 @@ export default class User implements OneSignalUserAPI {
           },
         );
         this._jwtInvalidatedListenerHandle = handle;
-        // Native delivers held invalidations once told a JS listener exists, so subscribe first.
+        // Native replays unanswered asks when its listener is added, so subscribe the bridge first.
         handle.then(
           () => {
-            // Skip if the last listener was removed meanwhile, so native keeps holding events.
             if (this._jwtInvalidatedListenerHandle !== handle) return;
-            // Keep the bridge listener on failure: native registers on initialize().
             this._plugin.addUserJwtInvalidatedListener().catch((error: unknown) => {
               console.error(
                 '[OneSignal] userJwtInvalidated: native listener registration failed',
@@ -259,8 +257,7 @@ export default class User implements OneSignalUserAPI {
         this._jwtInvalidatedListeners,
         listener as (event: UserJwtInvalidatedEvent) => void,
       );
-      // Without a bridge listener, Android holds new events and iOS keeps asks pending; the next
-      // add delivers them.
+      // Native keeps unanswered asks and replays them on the next add.
       if (this._jwtInvalidatedListeners.length === 0 && this._jwtInvalidatedListenerHandle) {
         const handle = this._jwtInvalidatedListenerHandle;
         this._jwtInvalidatedListenerHandle = undefined;

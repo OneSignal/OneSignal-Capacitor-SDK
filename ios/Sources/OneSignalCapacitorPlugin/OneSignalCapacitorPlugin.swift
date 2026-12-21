@@ -185,9 +185,9 @@ public class OneSignalCapacitorPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func updateUserJwt(_ call: CAPPluginCall) {
         // Native's parameters are non-optional in Swift, so a JS null can't be forwarded.
-        guard let externalId = call.getString("externalId"), !externalId.isEmpty,
-              let token = call.getString("token"), !token.isEmpty else {
-            OneSignalLog.onesignalLog(.LL_ERROR, message: "updateUserJwt: externalId and token must be non-empty")
+        guard let externalId = call.getString("externalId"),
+              let token = call.getString("token") else {
+            OneSignalLog.onesignalLog(.LL_ERROR, message: "updateUserJwt: externalId and token are required")
             call.resolve()
             return
         }
@@ -195,13 +195,9 @@ public class OneSignalCapacitorPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve()
     }
 
-    // Registered on JS subscribe rather than at initialize(): native replays pending invalidations
-    // to a newly added listener, so the bridge holds no events of its own. Re-added on every
-    // subscribe because a page reload drops JS listeners while this proxy stays registered.
+    // Re-added on every JS subscribe: native replays unanswered asks to a listener when it is
+    // added, and a page reload drops JS listeners while this proxy stays registered.
     @objc func addUserJwtInvalidatedListener(_ call: CAPPluginCall) {
-        if let jwtInvalidatedProxy = jwtInvalidatedProxy {
-            OneSignal.removeUserJwtInvalidatedListener(jwtInvalidatedProxy)
-        }
         let proxy = jwtInvalidatedProxy ?? OneSignalListenerProxy()
         proxy.owner = self
         jwtInvalidatedProxy = proxy

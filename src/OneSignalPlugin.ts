@@ -51,11 +51,7 @@ export class OneSignalPlugin implements OneSignalAPI {
    * @returns Promise<void>
    */
   login(externalId: string, jwt?: string): Promise<void> {
-    // Native Android stores a JWT containing a NUL, and every request then fails before it is sent,
-    // so native never asks for a new one.
-    return this._plugin.login(
-      jwt && !jwt.includes('\u0000') ? { externalId, jwt } : { externalId },
-    );
+    return this._plugin.login(jwt ? { externalId, jwt } : { externalId });
   }
 
   /**
