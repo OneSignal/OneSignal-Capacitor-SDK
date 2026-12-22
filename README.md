@@ -4,7 +4,9 @@
 
 <h1 align="center">OneSignal Capacitor SDK</h1>
 
-<p align="center">Push notifications, in-app messages, and Live Activities for Capacitor apps.</p>
+<p align="center">OneSignal is a customer engagement platform for email, push, SMS, and in-app messages.</p>
+
+<p align="center">This plugin adds the OneSignal SDK to your Capacitor app, including support for Live Activities.</p>
 
 <p align="center">
   <img src=".github/assets/push-notification.png" alt="Push notification with a large image" width="32%">
