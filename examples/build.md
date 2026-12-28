@@ -21,7 +21,7 @@ bun add @capacitor/core @capacitor/cli @capacitor/ios @capacitor/android
 bun add @capacitor/keyboard @capacitor/status-bar @capacitor/splash-screen
 bun add react react-dom @ionic/react @ionic/react-router ionicons react-icons
 bun add react-router react-router-dom
-bun add -d @vitejs/plugin-react @types/react @types/react-dom @types/react-router @types/react-router-dom typescript
+bun add -d @vitejs/plugin-react @types/react @types/react-dom @types/react-router-dom typescript
 bunx cap init "OneSignal Demo" com.onesignal.sdkdemo --web-dir dist
 bunx cap add ios
 bunx cap add android
@@ -53,7 +53,7 @@ assets/
 To (re)generate all native icon assets, run from inside a demo:
 
 ```bash
-bunx @capacitor/assets generate --ios --android
+bunx @capacitor/assets@3.0.5 generate --ios --android
 ```
 
 That produces the full Android adaptive icon set (foreground/background mipmaps + `mipmap-anydpi-v26/ic_launcher{,_round}.xml`) and the iOS `AppIcon.appiconset`. No additional steps.
@@ -259,7 +259,7 @@ To migrate an existing CocoaPods-based project to SPM, run `bunx cap spm-migrati
 - `@capacitor/splash-screen` is a runtime dependency.
 - `capacitor.config.ts` sets `plugins.SplashScreen.launchAutoHide: false` (with `launchShowDuration: 2000`, white background, no spinner) so the splash is dismissed manually rather than racing native dialogs.
 - `HomeScreen` hides the splash before calling `promptPush()` so the Android 13+ runtime permission dialog does not appear behind/over the splash.
-- Splash source images live at `assets/splash.png` and `assets/splash-dark.png` and are consumed by `bunx @capacitor/assets generate --ios --android`.
+- Splash source images live at `assets/splash.png` and `assets/splash-dark.png` and are consumed by `bunx @capacitor/assets@3.0.5 generate --ios --android`.
 
 ---
 
