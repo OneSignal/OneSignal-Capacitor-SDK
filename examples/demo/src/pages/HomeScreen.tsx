@@ -2,7 +2,6 @@ import { Capacitor } from '@capacitor/core';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { IonContent, IonPage } from '@ionic/react';
 import { useEffect, useState } from 'react';
-import { useHistory } from 'react-router-dom';
 
 import oneSignalLogo from '../assets/onesignal_logo.svg';
 import ActionButton from '../components/ActionButton';
@@ -31,10 +30,13 @@ import TooltipHelper from '../services/TooltipHelper';
 
 import './HomeScreen.css';
 
-const HomeScreen: React.FC = () => {
+interface Props {
+  onNextScreen: () => void;
+}
+
+const HomeScreen: React.FC<Props> = ({ onNextScreen }) => {
   const os = useOneSignal();
 
-  const history = useHistory();
   const [tooltipOpen, setTooltipOpen] = useState(false);
   const [activeTooltip, setActiveTooltip] = useState<TooltipData | null>(null);
 
@@ -204,7 +206,7 @@ const HomeScreen: React.FC = () => {
               <ActionButton
                 variant="secondary"
                 type="button"
-                onClick={() => history.push('/secondary')}
+                onClick={onNextScreen}
                 data-testid="next_screen_button"
               >
                 Next Screen

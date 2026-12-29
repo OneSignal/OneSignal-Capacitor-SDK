@@ -1,21 +1,29 @@
 import {
-  IonBackButton,
+  IonButton,
   IonButtons,
   IonContent,
   IonHeader,
+  IonIcon,
   IonPage,
   IonTitle,
   IonToolbar,
 } from '@ionic/react';
+import { arrowBackSharp, chevronBack } from 'ionicons/icons';
 
 import './Secondary.css';
 
-const Secondary: React.FC = () => (
+interface Props {
+  onBack: () => void;
+}
+
+const Secondary: React.FC<Props> = ({ onBack }) => (
   <IonPage>
     <IonHeader>
       <IonToolbar>
         <IonButtons slot="start">
-          <IonBackButton defaultHref="/home" text="" />
+          <IonButton aria-label="Back" onClick={onBack}>
+            <IonIcon slot="icon-only" ios={chevronBack} md={arrowBackSharp} />
+          </IonButton>
         </IonButtons>
         <IonTitle>Secondary Screen</IonTitle>
       </IonToolbar>

@@ -19,9 +19,8 @@ cd examples/demo
 bun init -y
 bun add @capacitor/core @capacitor/cli @capacitor/ios @capacitor/android
 bun add @capacitor/keyboard @capacitor/status-bar @capacitor/splash-screen
-bun add react react-dom @ionic/react @ionic/react-router ionicons react-icons
-bun add react-router react-router-dom
-bun add -d @vitejs/plugin-react @types/react @types/react-dom @types/react-router-dom typescript
+bun add react react-dom @ionic/react ionicons react-icons
+bun add -d @vitejs/plugin-react @types/react @types/react-dom typescript
 bunx cap init "OneSignal Demo" com.onesignal.sdkdemo --web-dir dist
 bunx cap add ios
 bunx cap add android
@@ -30,7 +29,7 @@ bunx cap add android
 `cap init` sets `com.onesignal.sdkdemo` as the iOS bundle id. Set the Android `namespace` and `applicationId` in `android/app/build.gradle.kts` to the same value to match the shared `google-services.json`.
 
 - TypeScript strict mode enabled
-- React + Ionic React for component-based UI with React Router for navigation
+- React + Ionic React for component-based UI. `App.tsx` switches between the two screens with state, without a router
 - Build chain uses the `vp` CLI (see `demo/README.md`); `vite-plus` is imported by `vite.config.ts` but not declared in package.json. Output goes to `dist/` (`webDir` for Capacitor).
 - Custom header in `HomeScreen.tsx` with the OneSignal logo and "Capacitor" subtitle (no `IonToolbar` header)
 - Reference the OneSignal Capacitor plugin via local tarball:
@@ -185,7 +184,7 @@ The demo reads these Vite env vars at build time:
 
 ### Toast / SnackBar
 
-- Single `ToastProvider` (`src/components/ToastProvider.tsx`) is rendered inside `App` (wrapping `IonReactRouter`) and owns the Ionic `<IonToast>` state.
+- Single `ToastProvider` (`src/components/ToastProvider.tsx`) is rendered inside `App` (wrapping both screens) and owns the Ionic `<IonToast>` state.
 - The provider exports a `useSnackbar()` hook returning `(message: string) => void`. Section components call `const showSnackbar = useSnackbar()` at the top of the component body and invoke it from `onSubmit` handlers for the allowed actions (Outcomes, Custom Events, Location check).
 - Replace-on-show: the provider clears its `toast` React state, then re-sets it via `queueMicrotask(() => setToast({ id, message }))` so `<IonToast>` unmounts and remounts with a fresh key, restarting its 3s timer.
 - Duration is the module-level constant `TOAST_DURATION_MS = 3000`, passed as `<IonToast duration={TOAST_DURATION_MS} />`.
@@ -200,9 +199,9 @@ The demo reads these Vite env vars at build time:
 - Login uses `SingleInputModal` inline in `UserSection.tsx`; there is no dedicated `LoginModal` component.
 - Do not centralize action dialogs in a `DialogState` union on `HomeScreen` and do not lift dialog visibility into the SDK context.
 
-### Secondary route
+### Secondary screen
 
-The `/secondary` page (`src/pages/Secondary.tsx`) uses a standard `IonToolbar` header, in contrast to the custom header on `HomeScreen` (OneSignal logo + "Capacitor" subtitle, no `IonToolbar`).
+The secondary screen (`src/pages/Secondary.tsx`) uses a standard `IonToolbar` header, in contrast to the custom header on `HomeScreen` (OneSignal logo + "Capacitor" subtitle, no `IonToolbar`).
 
 ### Theme
 
@@ -317,7 +316,7 @@ examples/
     ├── src/
     │   ├── main.tsx
     │   ├── config.ts           # DEFAULT_APP_ID, SHOW_JWT
-    │   ├── App.tsx             # IonApp + ToastProvider + IonReactRouter, StatusBar config
+    │   ├── App.tsx             # IonApp + ToastProvider + screen switch, StatusBar config
     │   ├── vite-env.d.ts
     │   ├── assets/
     │   │   ├── fonts/          # Google Sans Flex
