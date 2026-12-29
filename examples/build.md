@@ -117,7 +117,7 @@ State lives in a single `useOneSignal()` hook (`src/hooks/useOneSignal.ts`) call
 
 ### SDK init
 
-Module-scoped `initOneSignal()` runs at import time of `useOneSignal.ts` -- before any React render. It restores cached consent flags from `PreferencesService` BEFORE `OneSignal.initialize(...)`, then restores IAM paused / location shared AFTER initialize, then calls `OneSignal.login(storedExternalUserId)` if a cached external id exists. The inner hook `load()` only reads SDK state once the bridge is ready (`isReady`).
+Module-scoped `initOneSignal()` runs at import time of `useOneSignal.ts` -- before any React render. It restores cached consent flags from `PreferencesService` BEFORE `OneSignal.initialize(...)`, then restores IAM paused AFTER initialize. The inner hook `load()` reads SDK state, including the external id and location shared, which the SDK keeps across launches.
 
 ```ts
 OneSignal.Debug.setLogLevel(LogLevel.Verbose);
@@ -127,10 +127,6 @@ void OneSignal.initialize(RESOLVED_APP_ID);
 
 void OneSignal.LiveActivities.setupDefault({ enablePushToStart: true, enablePushToUpdate: true });
 OneSignal.InAppMessages.setPaused(preferences.getIamPaused());
-OneSignal.Location.setShared(preferences.getLocationShared());
-
-const storedExternalUserId = preferences.getExternalUserId();
-if (storedExternalUserId) void OneSignal.login(storedExternalUserId);
 ```
 
 ### Stale-result protection
@@ -143,7 +139,7 @@ if (storedExternalUserId) void OneSignal.login(storedExternalUserId);
 
 ### Preferences
 
-`PreferencesService` (singleton, `src/services/PreferencesService.ts`) wraps `localStorage` for consent, IAM paused, location shared, external user id, and language. The language code is cached for display only; it is not re-sent at launch because the SDK keeps its own language across launches. App ID is read from `.env` (`VITE_ONESIGNAL_APP_ID`), not from preferences.
+`PreferencesService` (singleton, `src/services/PreferencesService.ts`) wraps `localStorage` for consent, IAM paused, and language. The language code is cached for display only; it is not re-sent at launch because the SDK keeps its own language across launches. App ID is read from `.env` (`VITE_ONESIGNAL_APP_ID`), not from preferences.
 
 ### List merging
 
