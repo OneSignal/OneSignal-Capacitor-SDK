@@ -1,7 +1,6 @@
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { IonApp, setupIonicReact } from '@ionic/react';
-import { IonReactRouter } from '@ionic/react-router';
-import { Redirect, Route, Switch } from 'react-router-dom';
+import { useState } from 'react';
 
 import { ToastProvider } from './components/ToastProvider';
 import HomeScreen from './pages/HomeScreen';
@@ -29,24 +28,21 @@ StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
 
 setupIonicReact();
 
-const App: React.FC = () => (
-  <IonApp>
-    <ToastProvider>
-      <IonReactRouter>
-        <Switch>
-          <Route exact path="/home">
-            <HomeScreen />
-          </Route>
-          <Route exact path="/secondary">
-            <Secondary />
-          </Route>
-          <Route exact path="/">
-            <Redirect to="/home" />
-          </Route>
-        </Switch>
-      </IonReactRouter>
-    </ToastProvider>
-  </IonApp>
-);
+const App: React.FC = () => {
+  // Opening the secondary screen unmounts HomeScreen, and useOneSignal with it.
+  const [showSecondary, setShowSecondary] = useState(false);
+
+  return (
+    <IonApp>
+      <ToastProvider>
+        {showSecondary ? (
+          <Secondary onBack={() => setShowSecondary(false)} />
+        ) : (
+          <HomeScreen onNextScreen={() => setShowSecondary(true)} />
+        )}
+      </ToastProvider>
+    </IonApp>
+  );
+};
 
 export default App;
