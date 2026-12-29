@@ -18,13 +18,15 @@ mkdir -p examples/demo/src
 cd examples/demo
 bun init -y
 bun add @capacitor/core @capacitor/cli @capacitor/ios @capacitor/android
-bun add @capacitor/keyboard @capacitor/status-bar @capacitor/splash-screen
+bun add @capacitor/keyboard @capacitor/splash-screen
 bun add react react-dom @ionic/react
 bun add -d @vitejs/plugin-react @types/react @types/react-dom typescript
 bunx cap init "OneSignal Demo" com.onesignal.sdkdemo --web-dir dist
 bunx cap add ios
 bunx cap add android
 ```
+
+Nothing imports `@capacitor/keyboard`, but the demo needs it: on iOS it shrinks the web view when the keyboard opens, which keeps the buttons of long dialogs visible.
 
 `cap init` sets `com.onesignal.sdkdemo` as the iOS bundle id. Set the Android `namespace` and `applicationId` in `android/app/build.gradle.kts` to the same value to match the shared `google-services.json`.
 
@@ -316,7 +318,7 @@ examples/
     ├── src/
     │   ├── main.tsx
     │   ├── config.ts           # DEFAULT_APP_ID, SHOW_JWT
-    │   ├── App.tsx             # IonApp + ToastProvider + screen switch, StatusBar config
+    │   ├── App.tsx             # IonApp + ToastProvider + screen switch, status bar style
     │   ├── vite-env.d.ts
     │   ├── assets/
     │   │   ├── fonts/          # Google Sans Flex
