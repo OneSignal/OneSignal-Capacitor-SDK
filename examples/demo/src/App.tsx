@@ -1,4 +1,4 @@
-import { StatusBar, Style } from '@capacitor/status-bar';
+import { SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core';
 import { IonApp, setupIonicReact } from '@ionic/react';
 import { useState } from 'react';
 
@@ -24,7 +24,7 @@ import '@ionic/react/css/palettes/dark.system.css';
 /* Theme variables */
 import './theme/variables.css';
 
-StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
+SystemBars.setStyle({ style: SystemBarsStyle.Dark, bar: SystemBarType.StatusBar }).catch(() => {});
 
 setupIonicReact();
 

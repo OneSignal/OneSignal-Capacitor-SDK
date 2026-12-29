@@ -24,7 +24,6 @@
     "@capacitor/ios": "^9.1.1",
     "@capacitor/keyboard": "^9.0.0",
     "@capacitor/splash-screen": "^9.0.2",
-    "@capacitor/status-bar": "^9.0.2",
     "@ionic/react": "^8.8.3",
     "@onesignal/capacitor-plugin": "file:../../onesignal-capacitor-plugin.tgz",
     "react": "^19.2.4",
