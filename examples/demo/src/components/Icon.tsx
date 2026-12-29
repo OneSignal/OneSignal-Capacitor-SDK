@@ -1,6 +1,7 @@
 // Material Icons by Google, Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
 const PATHS = {
   'arrow-back': 'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
+  'arrow-drop-down': 'm7 10 5 5 5-5z',
   close:
     'M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
   'content-copy':

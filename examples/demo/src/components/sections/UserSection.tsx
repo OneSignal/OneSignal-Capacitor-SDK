@@ -94,7 +94,7 @@ const UserSection: FC<UserSectionProps> = ({
           <IonSelect
             className="language-select"
             interface="popover"
-            toggleIcon={iconDataUrl('expand-more')}
+            toggleIcon={iconDataUrl('arrow-drop-down')}
             justify="end"
             interfaceOptions={{ cssClass: 'language-popover' }}
             value={language}
