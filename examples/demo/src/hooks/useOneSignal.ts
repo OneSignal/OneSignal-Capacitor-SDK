@@ -53,12 +53,6 @@ function initOneSignal(): void {
   });
 
   OneSignal.InAppMessages.setPaused(preferences.getIamPaused());
-  OneSignal.Location.setShared(preferences.getLocationShared());
-
-  const storedExternalUserId = preferences.getExternalUserId();
-  if (storedExternalUserId) {
-    void OneSignal.login(storedExternalUserId);
-  }
 }
 initOneSignal();
 
@@ -160,7 +154,7 @@ export function useOneSignal(): UseOneSignalReturn {
   const [isPushEnabled, setIsPushEnabled] = useState(false);
   const [hasNotificationPermission, setHasNotificationPermission] = useState(false);
   const [inAppMessagesPaused, setInAppMessagesPaused] = useState(() => preferences.getIamPaused());
-  const [locationShared, setLocationSharedState] = useState(() => preferences.getLocationShared());
+  const [locationShared, setLocationSharedState] = useState(false);
   const [aliasesList, setAliasesList] = useState<[string, string][]>([]);
   const [emailsList, setEmailsList] = useState<string[]>([]);
   const [smsNumbersList, setSmsNumbersList] = useState<string[]>([]);
@@ -298,19 +292,29 @@ export function useOneSignal(): UseOneSignalReturn {
     OneSignal.User.addEventListener('change', userChangeHandler);
 
     const load = async () => {
-      const [externalId, pushId, pushToken, pushOptedIn, hasPerm, initialOnesignalId] =
-        await Promise.all([
-          OneSignal.User.getExternalId(),
-          OneSignal.User.pushSubscription.getIdAsync(),
-          OneSignal.User.pushSubscription.getTokenAsync(),
-          OneSignal.User.pushSubscription.getOptedInAsync(),
-          OneSignal.Notifications.hasPermission(),
-          OneSignal.User.getOnesignalId(),
-        ]);
+      const [
+        externalId,
+        pushId,
+        pushToken,
+        pushOptedIn,
+        hasPerm,
+        initialOnesignalId,
+        initialLocationShared,
+      ] = await Promise.all([
+        OneSignal.User.getExternalId(),
+        OneSignal.User.pushSubscription.getIdAsync(),
+        OneSignal.User.pushSubscription.getTokenAsync(),
+        OneSignal.User.pushSubscription.getOptedInAsync(),
+        OneSignal.Notifications.hasPermission(),
+        OneSignal.User.getOnesignalId(),
+        OneSignal.Location.isShared(),
+      ]);
       if (cancelled) return;
 
+      setLocationSharedState(initialLocationShared);
+
       if (!userChanged) {
-        setExternalUserId(externalId ?? preferences.getExternalUserId() ?? undefined);
+        setExternalUserId(externalId ?? undefined);
         setOneSignalId(initialOnesignalId ?? undefined);
       }
       if (!pushChanged) {
@@ -374,7 +378,6 @@ export function useOneSignal(): UseOneSignalReturn {
 
     try {
       void OneSignal.login(nextExternalUserId);
-      preferences.setExternalUserId(nextExternalUserId);
       setExternalUserId(nextExternalUserId);
       resetLanguagePicker();
       log.info(`Logged in as: ${nextExternalUserId}`);
@@ -398,7 +401,6 @@ export function useOneSignal(): UseOneSignalReturn {
     requestSequenceRef.current++;
     setIsLoading(false);
     void OneSignal.logout();
-    preferences.setExternalUserId(null);
     setExternalUserId(undefined);
     resetLanguagePicker();
     clearUserData();
@@ -415,6 +417,8 @@ export function useOneSignal(): UseOneSignalReturn {
     setPrivacyConsentGivenState(granted);
     OneSignal.setConsentGiven(granted);
     preferences.setConsentGiven(granted);
+    // iOS reports no external ID until consent is given, so the value read at launch can be stale.
+    if (granted) setExternalUserId((await OneSignal.User.getExternalId()) ?? undefined);
   };
 
   // Memoized so HomeScreen's push-prompt useEffect dependency doesn't
@@ -562,7 +566,6 @@ export function useOneSignal(): UseOneSignalReturn {
   const setLocationShared = async (shared: boolean) => {
     setLocationSharedState(shared);
     OneSignal.Location.setShared(shared);
-    preferences.setLocationShared(shared);
     log.info(`${shared ? 'Location sharing enabled' : 'Location sharing disabled'}`);
   };
 
