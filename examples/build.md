@@ -19,7 +19,7 @@ cd examples/demo
 bun init -y
 bun add @capacitor/core @capacitor/cli @capacitor/ios @capacitor/android
 bun add @capacitor/keyboard @capacitor/status-bar @capacitor/splash-screen
-bun add react react-dom @ionic/react ionicons react-icons
+bun add react react-dom @ionic/react
 bun add -d @vitejs/plugin-react @types/react @types/react-dom typescript
 bunx cap init "OneSignal Demo" com.onesignal.sdkdemo --web-dir dist
 bunx cap add ios
@@ -340,6 +340,7 @@ examples/
     │   ├── components/
     │   │   ├── ActionButton.tsx
     │   │   ├── CardKvRow.tsx
+    │   │   ├── Icon.tsx
     │   │   ├── ListWidgets.tsx
     │   │   ├── SectionCard.tsx
     │   │   ├── ToastProvider.tsx
