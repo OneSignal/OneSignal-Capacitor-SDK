@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FC } from 'react';
-import { MdClose } from 'react-icons/md';
 
+import Icon from '../Icon';
 import ModalShell from './ModalShell';
 
 type Row = { id: number; key: string; value: string };
@@ -90,7 +90,7 @@ const MultiPairInputModal: FC<MultiPairInputModalProps> = ({
                   aria-label="Remove row"
                   onClick={() => setRows((prev) => prev.filter((entry) => entry.id !== row.id))}
                 >
-                  <MdClose />
+                  <Icon name="close" />
                 </button>
               ) : null}
             </div>
