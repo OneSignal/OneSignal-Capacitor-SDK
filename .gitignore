@@ -53,3 +53,4 @@ examples/*/ios/App/Podfile.lock
 examples/*/ios/App/App.xcworkspace/xcshareddata
 examples/*/ios/App/App.xcworkspace/xcuserdata
 examples/*/ios/App/DerivedData
+.vitest/
