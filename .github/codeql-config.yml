@@ -1,6 +1,7 @@
 paths:
   - src
   - .github/actions
+  - .github/workflows
 
 paths-ignore:
   - 'examples/**'
